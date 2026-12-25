@@ -126,3 +126,7 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | §7 | Rook.Stats.wide_rows |
 | §7 | Rook.Stats.wide_totals |
 | Section 6 | Rook.first_eq |
+| Theorem 12 | Rook.Trace.project_list |
+| Theorem 12 | Rook.Trace.lift_list |
+| Theorem 12 | Rook.Trace.exact_route |
+| Theorem 8 (width-five specialization) | Rook.Tiles.unequal_five |

@@ -26,7 +26,8 @@ status:
     This comparison covers component factorization, the lower bounds for one
     or two consecutive interior twos, the singleton-position criterion and
     the direct algorithm for mixed short and doubled runs, algorithmic bounds
-    and all three tables of finite counts. Earlier comparisons
+    and all three tables of finite counts. It also checks the exact projection
+    of lifted walks and a width-five instance of Theorem 8. Earlier comparisons
     cover the paired quotient, the short and doubled classifications and weights.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -537,5 +538,21 @@ alignment:
       status: proved
     - source: "Section 6"
       lean: Rook.first_eq
+      module: Solution
+      status: proved
+    - source: "Theorem 12"
+      lean: Rook.Trace.project_list
+      module: Solution
+      status: proved
+    - source: "Theorem 12"
+      lean: Rook.Trace.lift_list
+      module: Solution
+      status: proved
+    - source: "Theorem 12"
+      lean: Rook.Trace.exact_route
+      module: Solution
+      status: proved
+    - source: "Theorem 8 (width-five specialization)"
+      lean: Rook.Tiles.unequal_five
       module: Solution
       status: proved

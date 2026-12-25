@@ -11,6 +11,15 @@ The [previous comparison](https://github.com/XenoAmess/rook-components-palomar/a
 also covers the unrestricted reachability theorem, both short-run
 classifications, doubled-run enumeration and component orders.
 
+Theorem 12 is checked with explicit lists. Route records all arrivals after
+the initial vertex. For any two fixed legal words of equal content,
+Rook.Trace.exact_route characterizes an arbitrary list of layout arrivals
+by the existence of a route between the prescribed words. Deleting precisely
+the steps that stay in one layout gives the original list, including repeats.
+The earlier statement Rook.lift alone only records reachability.
+Rook.Tiles.unequal_five checks two weights in the full doubled run of
+width five by specializing the preprint's formula in Theorem 8.
+
 See [the statement index](targets.md) and Challenge.lean for exact scope.
 Run factorization includes the tuple bijection, component counts
 and component orders. Consecutive singletons give trivial factors.

@@ -9333,3 +9333,184 @@ theorem least_repair (s : Word n) (P : Fin n → Nat → Prop)
     exact ⟨y,Walk.join (Walk.next .refl ⟨step,i,a,j,gi,ha,gj,rfl⟩) wy,my.trans eq,py⟩
 
 end Rook
+
+namespace Rook.Trace
+variable {n : Nat} {s t x y z : Word n} {l r : List (Word n)}
+
+/-- The list contains all vertices after the source, including the target. -/
+def Route (E : Word n → Word n → Prop) (x : Word n) : List (Word n) → Word n → Prop
+  | [], y => x = y
+  | v::l, y => E x v ∧ Route E v l y
+
+open Classical in
+noncomputable def changes (x : Word n) : List (Word n) → List (Word n)
+  | [] => []
+  | v::l => if layout v = layout x then changes v l else layout v :: changes v l
+
+theorem append (a : Route Edge x l y) (b : Route Edge y r z) :
+    Route Edge x (l++r) z ∧ changes x (l++r)=changes x l++changes y r := by
+  induction l generalizing x with
+  | nil =>
+    simp [Route] at a
+    subst x
+    simp [b,changes]
+  | cons u l ih =>
+    rw [Route] at a
+    obtain ⟨f,g⟩ := ih a.2
+    refine ⟨by simp [Route,a.1,f],?_⟩
+    simp only [List.cons_append,changes,g]
+    split <;> rfl
+
+theorem silent {P : Fin n → Nat → Prop} (sub : ∀ i a, P i a → permits s i a)
+    (hx : layout x=s) (w : Walk (FixStep P) x y) :
+    layout y=s ∧ ∃ l, Route Edge x l y ∧ changes x l=[] := by
+  induction w with
+  | refl => exact ⟨hx,[],by simp [Route],by simp [changes]⟩
+  | @next u v _ e ih =>
+    obtain ⟨hu,l,q,c⟩ := ih
+    obtain ⟨step,i,a,j,_,ha,hj,rfl⟩ := e
+    have d : layout u j=layout u i := by
+      have g := (sub i a ha).1
+      change u j / 2=_
+      rw [hj.1.1,g,hu]
+    have eq : layout (swap u i j)=layout u := by
+      change swap (layout u) i j=_
+      funext k
+      unfold swap flipAt
+      split
+      · subst k;exact d
+      split
+      · subst k;exact d.symm
+      rfl
+    have m : Route Edge u [swap u i j] (swap u i j) := by simp [Route,step]
+    obtain ⟨f,g⟩ := append q m
+    exact ⟨eq.trans hu,_,f,by simp [g,c,changes,eq]⟩
+
+theorem project_list (p : Route Edge x l y) :
+    Route (Link (mult x)) (layout x) (changes x l) (layout y) := by
+  induction l generalizing x with
+  | nil =>
+    rw [Route] at p
+    subst y;simp [changes,Route]
+  | cons v l ih =>
+    rw [Route] at p
+    obtain ⟨⟨a,b,i,j,_,rfl⟩,q⟩ := p
+    have tail := ih q
+    rw [mult_swap] at tail
+    rw [changes]
+    split
+    · rename_i h
+      rw [h] at tail
+      exact tail
+    rename_i h
+    have d : layout x i ≠ layout x j := by
+      intro eq
+      apply h
+      change swap (layout x) i j=_
+      funext k
+      unfold swap flipAt
+      split
+      · subst k;exact eq.symm
+      split
+      · subst k;exact eq
+      rfl
+    rw [Route]
+    exact ⟨⟨i,j,d,rfl,capacity_of ((joint_iff _ _ _ _).mpr ⟨rfl,a,b⟩)⟩,tail⟩
+
+theorem lift_list (lx : Legal x) (ly : Legal y) (m : mult x=mult y)
+    (p : Route (Link (mult x)) (layout x) l (layout y)) :
+    ∃ r, Route Edge x r y ∧ changes x r=l := by
+  induction l generalizing x with
+  | nil =>
+    rw [Route] at p
+    let P := fun (i : Fin n) (a : Nat) => a = y i
+    have sub : ∀ i a, P i a → permits (layout y) i a := by
+      intro i a ha
+      change a = y i at ha
+      rw [ha]
+      exact (box _ y).mp ⟨rfl,ly⟩ i
+    have c : capacity P (mult y) := capacity_of (fun _ => rfl)
+    obtain ⟨z,w,_,g⟩ := least_repair _ P sub x p lx (by rwa [m])
+    have e : z=y := funext g
+    subst z
+    exact (silent sub p w).2
+  | cons t l ih =>
+    rw [Route] at p
+    obtain ⟨⟨i,j,d,rfl,cap⟩,q⟩ := p
+    let P := joint (layout x) i j
+    have sub : ∀ k a, P k a → permits (layout x) k a := fun _ _ h => h.1
+    obtain ⟨v,w,mv,pv⟩ := least_repair _ P sub x rfl lx cap
+    obtain ⟨hv,lv,lz⟩ := (joint_iff _ _ _ _).mp pv
+    obtain ⟨_,r,f,g⟩ := silent sub rfl w
+    have hz : layout (swap v i j)=swap (layout x) i j := by rw [←hv];rfl
+    have mz := (mult_swap v i j).trans mv
+    have diff : layout (swap v i j) ≠ layout v := by
+      rw [hv,hz]
+      intro h
+      have := congrFun h i
+      exact d (by simpa [swap] using this.symm)
+    have ne : v i ≠ v j := by
+      intro h;apply d;rw [←hv];simp [layout,h]
+    obtain ⟨t,a,b⟩ := ih lz (mz.trans m) (by rwa [hz,mz])
+    have u : Route Edge v (swap v i j::t) y := by
+      rw [Route]
+      exact ⟨⟨lv,lz,i,j,ne,rfl⟩,a⟩
+    obtain ⟨o,h⟩ := append f u
+    exact ⟨_,o,by rw [h,g,List.nil_append,changes,ite_eq_right diff,b,hz]⟩
+
+theorem exact_route (lx : Legal x) (ly : Legal y) (m : mult x=mult y) :
+    Route (Link (mult x)) (layout x) l (layout y) ↔
+      ∃ r, Route Edge x r y ∧ changes x r=l := by
+  refine ⟨lift_list lx ly m,?_⟩
+  rintro ⟨r,p,rfl⟩
+  exact project_list p
+
+end Rook.Trace
+
+namespace Rook.Tiles
+open Finite
+
+private theorem at_five {s : Code} {k : Nat} (a : Allowed s) (d : s.sum=5)
+    (words : List Code) (nd : words.Nodup) (w : words.length=k)
+    (mem : ∀ t ∈ candidates s.length 6, (0 ∉ t ∧ sig t=s) → t ∈ words)
+    (covers : ∀ t ∈ words, 0 ∉ t ∧ sig t=s) :
+    Total (fun u => Double 0 5 u ∧ scan 0 u=s) (localWeight 5) k := by
+  obtain ⟨p,h⟩ := refinements s
+  have size := orders (d:=5) ⟨a,by omega⟩ h
+  have g := regroup s 0 h
+  have ok : Lists (Merge s) words := by
+    refine ⟨nd,?_⟩
+    intro t
+    refine ⟨covers t,fun m => mem _ ?_ m⟩
+    apply candidates_mem (merge_len m)
+    intro x hx
+    have e : width t=5 := by rw [mass,m.2,d,holes,List.count_eq_zero_of_not_mem m.1,Nat.add_zero]
+    have b : x≤width t := by
+      clear e m
+      induction t with
+      | nil => contradiction
+      | cons r t ih =>
+        rw [width]
+        rcases List.mem_cons.mp hx with rfl|hx
+        · omega
+        have := ih hx
+        omega
+    omega
+  have one (j : Nat) : coeff j 0=1 := by
+    induction j with
+    | zero => rfl
+    | succ j ih => simp [coeff,List.range_succ,gap,ih]
+  have q : formula s 0 p=k := by
+    apply g.unique
+    exact ⟨words,ok,by simpa [one,List.map_const'] using (show words.length=k from w)⟩
+  rwa [d,Nat.sub_self,q] at size
+
+theorem unequal_five :
+    Total (fun u => Double 0 5 u ∧ scan 0 u=[3,1,1]) (localWeight 5) 2 ∧
+    Total (fun u => Double 0 5 u ∧ scan 0 u=[1,3,1]) (localWeight 5) 1 ∧
+    scan 0 [0,0,1,1,2,2,3,3,4,4]=[1,1,1,1,1] := by
+  refine ⟨at_five (by simp [Allowed]) rfl [[3,1,1],[3,2]] ?_ rfl ?_ ?_,
+    at_five (by simp [Allowed]) rfl [[1,3,1]] ?_ rfl ?_ ?_,?_⟩ <;>
+    decide +kernel
+
+end Rook.Tiles

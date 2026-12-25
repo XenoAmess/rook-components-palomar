@@ -121,7 +121,11 @@
     "Rook.Stats.layout_rows",
     "Rook.Stats.wide_rows",
     "Rook.Stats.wide_totals",
-    "Rook.first_eq"
+    "Rook.first_eq",
+    "Rook.Trace.project_list",
+    "Rook.Trace.lift_list",
+    "Rook.Trace.exact_route",
+    "Rook.Tiles.unequal_five"
   ],
   "permitted_axioms": [
     "propext",

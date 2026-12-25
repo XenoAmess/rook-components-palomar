@@ -972,3 +972,21 @@ def FixStep (P : Fin n → Nat → Prop) (x y : Word n) := Edge x y ∧
 theorem unique_fix {s x y z : Word n} {P : Fin n → Nat → Prop} (sub : ∀ i a, P i a → permits s i a) (hx : layout x=s) (l : FixStep P x y) (r : FixStep P x z) : y=z := by sorry
 theorem least_repair (s : Word n) (P : Fin n → Nat → Prop) (sub : ∀ i a, P i a → permits s i a) (x : Word n) (hx : layout x = s) (lx : Legal x) (cap : capacity P (mult x)) : ∃ y, Walk (FixStep P) x y ∧ mult y = mult x ∧ ∀ k, P k (y k) := by sorry
 end Rook
+namespace Rook.Trace
+variable {n : Nat} {s t x y z : Word n} {l r : List (Word n)}
+def Route (E : Word n → Word n → Prop) (x : Word n) : List (Word n) → Word n → Prop
+  | [], y => x = y
+  | v::l, y => E x v ∧ Route E v l y
+open Classical in
+noncomputable def changes (x : Word n) : List (Word n) → List (Word n)
+  | [] => []
+  | v::l => if layout v = layout x then changes v l else layout v :: changes v l
+theorem project_list (p : Route Edge x l y) : Route (Link (mult x)) (layout x) (changes x l) (layout y) := by sorry
+theorem lift_list (lx : Legal x) (ly : Legal y) (m : mult x=mult y) (p : Route (Link (mult x)) (layout x) l (layout y)) : ∃ r, Route Edge x r y ∧ changes x r=l := by sorry
+theorem exact_route (lx : Legal x) (ly : Legal y) (m : mult x=mult y) : Route (Link (mult x)) (layout x) l (layout y) ↔ ∃ r, Route Edge x r y ∧ changes x r=l := by sorry
+end Rook.Trace
+namespace Rook.Tiles
+open Finite
+def localWeight (d : Nat) (u : Code) := tailWeight 0 (residual 0 d u)
+theorem unequal_five : Total (fun u => Double 0 5 u ∧ scan 0 u=[3,1,1]) (localWeight 5) 2 ∧ Total (fun u => Double 0 5 u ∧ scan 0 u=[1,3,1]) (localWeight 5) 1 ∧ scan 0 [0,0,1,1,2,2,3,3,4,4]=[1,1,1,1,1] := by sorry
+end Rook.Tiles
