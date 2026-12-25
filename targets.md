@@ -77,3 +77,20 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | Thm 6 | Rook.Tiles.possible |
 | Thm 8, (10) | Rook.Tiles.counted |
 | Thm 8, (10) | Rook.Tiles.coefficients |
+| Thm 8, (11) | Rook.Tiles.residual_emit |
+| Thm 8, (11) | Rook.Tiles.gap_eq |
+| Thm 8, (11) | Rook.Tiles.factor |
+| Thm 8, (11) | Rook.Tiles.terminal |
+| Thm 8, (11) | Rook.Tiles.gaps |
+| Thm 8, (11) | Rook.Tiles.merge_head |
+| Thm 8, (11) | Rook.Tiles.refinements |
+| Thm 8, (11) | Rook.Tiles.regroup |
+| Thm 8, (11) | Rook.Tiles.weighted |
+| Thm 8, (11) | Rook.Tiles.orders |
+| Thm 8, (11) | Rook.Tiles.component_order |
+| Example 9 | Rook.Census.enumeration |
+| Example 9 | Rook.Census.census |
+| §3 | Rook.Census.linked_iff |
+| §3 | Rook.Census.sound |
+| §3 | Rook.Census.mixed |
+| §3 | Rook.Census.adjacent |

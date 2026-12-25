@@ -457,3 +457,252 @@ theorem inverse (w : q+width u=d) :
 theorem edges (hu : width u=d) (hv : width v=d) :
     Move u v ∧ u ≠ v ↔ Edit d (emit 0 u) (emit 0 v) := by sorry
 end Rook.Tiles
+
+-- Total
+namespace Rook.Finite
+variable {α β : Type} {P Q : α → Prop} {f g : α → Nat} {m n : Nat}
+def Total (P : α → Prop) (f : α → Nat) (n : Nat) :=
+  ∃ l, Lists P l ∧ (l.map f).sum = n
+end Rook.Finite
+
+-- Weight
+namespace Rook.Tiles
+open Finite
+def tailWeight : Nat → Code → Nat
+  | _, [] => 1
+  | b, a::l => choose (b+a) a * tailWeight a l
+def residual (q d : Nat) (w : Code) :=
+  (List.range' q d).map fun i => 2-w.count i
+def stock : Code → Code
+  | [] => []
+  | 0::u => 1::stock u
+  | (a+1)::u => List.replicate (a+1) 0 ++ stock u
+def wt (u : Code) := tailWeight 0 (stock u)
+theorem residual_emit (q : Nat) (u : Code) :
+    residual q (width u) (emit q u) = stock u := by sorry
+def gap : Nat → Nat
+  | 0 => 1
+  | n+1 => 2^n
+def coeff : Nat → Nat → Nat
+  | 0,h => gap h
+  | j+1,h => ((List.range (h+1)).map fun i => gap i * coeff j (h-i)).sum
+theorem gap_eq (n : Nat) : gap 0 = 1 ∧ gap 1 = 1 ∧ gap (n+2) = 2*gap (n+1) := by sorry
+theorem factor (i a : Nat) (t : Code) :
+    wt (List.replicate i 0 ++ (a+1)::t) = gap i * wt t := by sorry
+theorem terminal (i : Nat) : wt (List.replicate i 0) = gap i := by sorry
+def core : Code → Code
+  | [] => []
+  | 0::u => core u
+  | (a+1)::u => (a+1)::core u
+def lead : Code → Nat
+  | [] => 0
+  | 0::u => lead u + 1
+  | (_+1)::_ => 0
+theorem gaps (s : Code) (ns : 0 ∉ s) (h : Nat) :
+    Total (fun u => holes u = h ∧ core u = s) wt (coeff s.length h) := by sorry
+end Rook.Tiles
+
+-- Coeff
+namespace Rook.Tiles
+open Finite
+def Merge (s t : Code) := 0 ∉ t ∧ sig t = s
+theorem merge_head (s t : Code) (a : Nat) :
+    Merge s (a::t) ↔
+    (a=2 ∧ ∃ r, s=1::1::r ∧ Merge r t) ∨
+    (a≠0 ∧ a≠2 ∧ ∃ r, s=a::r ∧ Merge r t) := by sorry
+def candidates : Nat → Nat → List Code
+  | 0,_ => [[]]
+  | n+1,b => []::(List.range b).flatMap (fun a => (candidates n b).map (List.cons a))
+def Refines (s : Code) (p : Nat → Nat) :=
+  ∀ j, Size (fun t => Merge s t ∧ t.length=j) (p j)
+theorem refinements (s : Code) : ∃ p, Refines s p := by sorry
+def formula (s : Code) (h : Nat) (p : Nat → Nat) :=
+  ((List.range (s.length+1)).map fun j => p j * coeff j h).sum
+theorem regroup (s : Code) (h : Nat) {p : Nat → Nat} (hp : Refines s p) :
+    Total (Merge s) (fun t => coeff t.length h) (formula s h p) := by sorry
+theorem weighted (s : Code) (h : Nat) {p : Nat → Nat} (hp : Refines s p) :
+    Total (fun u => holes u = h ∧ sig u = s) wt (formula s h p) := by sorry
+def localWeight (d : Nat) (u : Code) := tailWeight 0 (residual 0 d u)
+theorem orders {s : Code} {d : Nat} (hs : Signature d s)
+    {p : Nat → Nat} (hp : Refines s p) :
+    Total (fun u => Double 0 d u ∧ scan 0 u=s) (localWeight d) (formula s (d-s.sum) p) := by sorry
+theorem component_order {d : Nat} {u : Code} (h : Double 0 d u)
+    {p : Nat → Nat} (hp : Refines (scan 0 u) p) :
+    Total (fun v => Double 0 d v ∧ Walk (Edit d) u v) (localWeight d)
+      (formula (scan 0 u) (d-(scan 0 u).sum) p) := by sorry
+end Rook.Tiles
+
+-- Census
+namespace Rook.Census
+open Tiles Examples Finite
+def Bounds (q : Nat) : Code → Prop
+  | [] => True
+  | a::u => a ≤ q ∧ Bounds (a+1) u
+abbrev Cap := Nat → Nat
+def Fit (c : Cap) (u : Code) := ∀ i, u.count i ≤ c i
+def take (c : Cap) (a : Nat) : Cap := fun i => if i=a then c i-1 else c i
+def enumerate : Nat → Nat → Cap → List Code
+  | 0,_,_ => [[]]
+  | n+1,q,c => (List.range (q+1)).flatMap fun a =>
+    if c a = 0 then [] else (enumerate n (a+1) (take c a)).map (List.cons a)
+theorem enumeration (n q : Nat) (c : Cap) (u : Code) :
+    u ∈ enumerate n q c ↔ u.length=n ∧ Bounds q u ∧ Fit c u := by sorry
+def profile : Code := [0,0,1,1,2,2,3,4]
+def rows := [v01234012::rest4,v00123412::rest2,v00112342::rest1,
+  v00112234::rest0,v01201234::rest3]
+def words := rows.flatten.map List.ofFn
+def label (x : Word 8) := scan 0 ((List.ofFn x).takeWhile (· < 3))
+def signatures : List Code := [[],[1],[1,1],[1,1,1],[3]]
+theorem census :
+    words.Nodup ∧ words.length=18 ∧
+    rows.map List.length = [4,5,5,3,1] ∧
+    (rows.zip signatures).all (fun z => z.1.all (fun x => label x == z.2)) = true ∧
+    ∀ x : Word 8, Legal x ∧ (List.ofFn x).Perm profile ↔ x ∈ rows.flatten := by sorry
+end Rook.Census
+
+-- Mixed
+namespace Rook.Census
+open Tiles
+def second (a b : Nat) : Code → Code → Bool
+  | x::u,y::v => if x=y then second a b u v else x==b && y==a && u==v
+  | _,_ => false
+def linked : Code → Code → Bool
+  | x::u,y::v => if x=y then linked u v else u==v || second x y u v
+  | _,_ => false
+variable {a b n : Nat} {u v : Code} {c : Code}
+theorem linked_iff : linked u v = true ↔ Raw u v := by sorry
+def capacity (c : Code) (i : Nat) := c[i]?.getD 0
+def Slice (n : Nat) (c u : Code) := u.length=n ∧ Bounds 0 u ∧
+  Fit (capacity c) u ∧ u.getLast? = some 3
+def Local (n : Nat) (c u v : Code) := Slice n c u ∧ Slice n c v ∧ Raw u v
+def pool (n : Nat) (c : Code) :=
+  (enumerate n 0 (capacity c)).filter (fun u => u.getLast? == some 3)
+def chain : List Code → Bool
+  | [] => false
+  | [_] => true
+  | a::b::t => (b::t).any (linked a) && chain (b::t)
+def Closed (n : Nat) (c : Code) (l : List Code) :=
+  l ≠ [] ∧ l.Nodup ∧ ∀ x ∈ l, Slice n c x ∧ ∀ y, Walk (Local n c) x y ↔ y ∈ l
+def test (n : Nat) (c : Code) (l : List Code) : Bool :=
+  chain l && decide l.Nodup && l.all (fun x => (pool n c).contains x &&
+    (pool n c).all (fun y => l.contains y || !linked x y))
+theorem sound {l : List Code} (h : test n c l = true) : Closed n c l := by sorry
+def groupWeight (c : Code) (l : List Code) :=
+  (l.map (fun u => tailWeight 0 (c.zipWith (· - ·) ((List.range c.length).map (fun i => u.count i))))).sum
+def groups (n : Nat) (c : Code) (ls : List (List Code)) :=
+  (∀ l ∈ ls, Closed n c l) ∧ ls.flatten.Nodup ∧ ∀ u, Slice n c u ↔ u ∈ ls.flatten
+def list9 : List (List Code) :=
+  [[[0,0,1,2,0,1,2,2,3],
+   [0,0,1,2,2,0,1,2,3],
+   [0,0,1,2,3,0,1,2,3],
+   [0,0,1,2,3,1,2,2,3],
+   [0,0,1,2,0,1,2,3,3],
+   [0,0,1,2,2,3,1,2,3],
+   [0,0,1,2,3,2,1,2,3],
+   [0,0,1,2,2,1,2,3,3],
+   [0,1,0,1,2,3,2,2,3],
+   [0,0,1,1,2,3,2,2,3],
+   [0,1,2,0,1,2,3,2,3],
+   [0,0,1,2,1,2,3,2,3],
+   [0,1,0,1,2,2,3,2,3],
+   [0,0,1,1,2,2,3,2,3],
+   [0,1,2,0,1,2,2,3,3],
+   [0,0,1,2,1,2,2,3,3],
+   [0,1,0,1,2,2,2,3,3],
+   [0,0,1,1,2,2,2,3,3],
+   [0,0,0,1,2,3,1,2,3],
+   [0,0,0,1,2,3,2,2,3],
+   [0,1,0,0,1,2,3,2,3],
+   [0,0,1,0,1,2,3,2,3],
+   [0,0,0,1,2,2,3,2,3],
+   [0,1,0,0,1,2,2,3,3],
+   [0,0,1,0,1,2,2,3,3],
+   [0,0,0,1,2,2,2,3,3],
+   [0,0,0,1,2,1,2,3,3],
+   [0,1,0,0,1,2,2,2,3],
+   [0,0,1,0,1,2,2,2,3],
+   [0,0,0,1,2,2,1,2,3],
+   [0,0,0,1,2,1,2,2,3],
+   [0,0,0,1,1,2,3,2,3],
+   [0,0,0,1,1,2,2,3,3],
+   [0,0,0,1,1,2,2,2,3]],
+   [[0,1,2,2,0,1,2,3,3],
+   [0,1,2,3,0,1,2,2,3],
+   [0,1,2,0,0,1,2,3,3],
+   [0,1,2,0,0,1,2,2,3]],
+   [[0,1,2,3,2,0,1,2,3],
+   [0,1,2,3,0,0,1,2,3],
+   [0,1,2,2,3,0,1,2,3],
+   [0,1,2,2,0,0,1,2,3]]]
+def list8 : List (List Code) :=
+  [[[0,1,2,0,0,1,2,3],
+   [0,1,2,2,0,1,2,3],
+   [0,1,2,3,0,1,2,3],
+   [0,1,2,2,3,1,2,3],
+   [0,1,1,2,2,3,2,3],
+   [0,1,1,2,2,2,3,3],
+   [0,1,2,3,2,1,2,3],
+   [0,1,1,2,3,2,2,3],
+   [0,0,1,2,3,1,2,3],
+   [0,0,1,2,0,1,2,3],
+   [0,1,2,1,2,3,2,3],
+   [0,0,1,2,2,3,2,3],
+   [0,1,2,2,1,2,3,3],
+   [0,1,2,1,2,2,3,3],
+   [0,0,1,2,2,2,3,3],
+   [0,1,2,3,1,2,2,3],
+   [0,0,1,2,3,2,2,3],
+   [0,0,1,2,2,1,2,3],
+   [0,1,0,1,2,3,2,3],
+   [0,0,1,1,2,3,2,3],
+   [0,1,2,0,1,2,3,3],
+   [0,0,1,2,1,2,3,3],
+   [0,1,0,1,2,2,3,3],
+   [0,0,1,1,2,2,3,3],
+   [0,1,2,0,1,2,2,3],
+   [0,0,1,2,1,2,2,3],
+   [0,1,0,1,2,2,2,3],
+   [0,0,1,1,2,2,2,3],
+   [0,0,0,1,2,3,2,3],
+   [0,1,0,0,1,2,3,3],
+   [0,0,1,0,1,2,3,3],
+   [0,0,0,1,2,2,3,3],
+   [0,1,0,0,1,2,2,3],
+   [0,0,1,0,1,2,2,3],
+   [0,0,0,1,2,2,2,3],
+   [0,0,0,1,2,1,2,3],
+   [0,0,0,1,1,2,3,3],
+   [0,0,0,1,1,2,2,3]]]
+def list7 : List (List Code) :=
+  [[[0,1,1,2,3,2,3],
+   [0,1,2,1,2,3,3],
+   [0,1,1,2,2,3,3],
+   [0,0,1,2,3,2,3],
+   [0,1,0,1,2,3,3],
+   [0,0,1,2,2,3,3],
+   [0,1,0,1,2,2,3],
+   [0,0,1,2,1,2,3],
+   [0,0,1,1,2,3,3],
+   [0,0,1,1,2,2,3]],
+   [[0,1,2,3,1,2,3],
+   [0,1,2,0,1,2,3]]]
+def before (i : Nat) (u : Code) := (u.takeWhile (· != i)).length
+def after (i : Nat) (u : Code) := before i u.reverse
+def strict (i a b h : Nat) (u : Code) : Bool :=
+  u.count i == 2 && before i u < a-h && after i u < b-h
+def singleLabel (h : Nat) (u : Code) :=
+  if strict 1 3 5 h u then some (before 1 u,after 1 u) else none
+def joint (u : Code) : Bool := u == [0,1,2,0,1,2,3] || u == [0,1,2,3,1,2,3]
+theorem mixed :
+    groups 9 [3,2,3,2] list9 ∧ groups 8 [3,2,3,2] list8 ∧
+    list9.map (groupWeight [3,2,3,2]) = [34,4,4] ∧
+    (list9.zip [none,some (1,3),some (1,2)]).all
+      (fun z => z.1.all (fun u => singleLabel 1 u == z.2)) = true ∧
+    [0,1,2,2,0,0,1,2,3] ∈ list9.flatten ∧ [0,1,2,0,0,1,2,2,3] ∈ list9.flatten ∧
+    list8.length = 1 ∧ list8.flatten.all (fun u => singleLabel 2 u == none) = true := by sorry
+theorem adjacent :
+    groups 7 [2,2,2,2] list7 ∧ list7.map (groupWeight [2,2,2,2]) = [10,2] ∧
+    list7.flatten.all (fun u => !(strict 1 2 4 1 u || strict 2 4 2 1 u)) = true ∧
+    (list7.zip [false,true]).all (fun z => z.1.all (fun u => joint u == z.2)) = true ∧
+    Local 7 [2,2,2,2] [0,1,2,0,1,2,3] [0,1,2,3,1,2,3] := by sorry
+end Rook.Census

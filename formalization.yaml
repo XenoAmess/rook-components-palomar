@@ -28,7 +28,8 @@ status:
     fixed positions, width-four fixed-content sorting, abstract tiling
     normalization, tail exchanges, the Johnson product, component sizes by layout,
     short runs on one or two values, doubled runs including raw edits,
-    the component-count recurrence, and finite examples.
+    the component-count recurrence, the weighted order on doubled runs, the
+    eight-letter census and mixed small slices.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -44,8 +45,9 @@ fidelity:
   divergences: >-
     Positions are zero-based. The general test uses sets of reachable layouts.
     Doubled words use lists and half-open intervals. The rational series
-    is expressed by all coefficient equalities. Full run factorization,
-    variable capacities and weighted enumeration remain outside this
+    is expressed by all coefficient equalities. Powers of the gap series
+    use finite convolutions. Full run factorization and general
+    variable-capacity classification remain outside this
     comparison. Computational checks are separate from proofs.
 review:
   status: agent-reviewed
@@ -335,5 +337,73 @@ alignment:
       status: proved
     - source: "Thm 8, (10)"
       lean: Rook.Tiles.coefficients
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.residual_emit
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.gap_eq
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.factor
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.terminal
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.gaps
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.merge_head
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.refinements
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.regroup
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.weighted
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.orders
+      module: Solution
+      status: proved
+    - source: "Thm 8, (11)"
+      lean: Rook.Tiles.component_order
+      module: Solution
+      status: proved
+    - source: "Example 9"
+      lean: Rook.Census.enumeration
+      module: Solution
+      status: proved
+    - source: "Example 9"
+      lean: Rook.Census.census
+      module: Solution
+      status: proved
+    - source: "\u00a73"
+      lean: Rook.Census.linked_iff
+      module: Solution
+      status: proved
+    - source: "\u00a73"
+      lean: Rook.Census.sound
+      module: Solution
+      status: proved
+    - source: "\u00a73"
+      lean: Rook.Census.mixed
+      module: Solution
+      status: proved
+    - source: "\u00a73"
+      lean: Rook.Census.adjacent
       module: Solution
       status: proved

@@ -8,11 +8,12 @@ The main target Rook.components characterizes unrestricted reachability
 by a quotient on adjacent pairs of values. Other targets include the
 singleton cut, two forced positions, the width-four fixed-content sorting
 argument, doubled-run classification, Johnson fibre sizes and adjacencies,
-the least layout criterion, one- and two-value runs and concrete examples.
+the least layout criterion, one- and two-value runs, doubled-run weights
+by coefficient extraction, and the component censuses for selected examples.
 
 See [the statement index](targets.md) and Challenge.lean for exact scope.
-The general run decomposition, full variable-capacity classification,
-and weighted counting formulas require further work.
+The general run decomposition and full variable-capacity classification
+require further work.
 The source of Solution.lean consolidates the original proof modules and
 subsequent proofs, replacing file imports with a module header and public section.
 The Challenge contains statement placeholders for the comparison only.
