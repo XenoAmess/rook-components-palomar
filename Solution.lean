@@ -3483,7 +3483,7 @@ def jointOK (c : Nat → Nat) (x : Word n) (p j : Fin n) :=
   if h : p.val+1<n then
     decide (p.val+4+c 3≤n ∧ suffix j+4+c 0≤n ∧
       0<p.val ∧ p.val+3<j.val ∧ j.val+1<n ∧
-      x ⟨p.val+1,h⟩=2 ∧ x ⟨j.val-1,by omega⟩=1)
+      x ⟨p.val+1,h⟩=2 ∧ x ⟨j.val-1,Nat.lt_of_le_of_lt (Nat.sub_le _ _) j.isLt⟩=1)
   else false
 
 def options (x : Word n) (b : Nat) (f : Fin n → Fin n → Bool) :=
@@ -3664,7 +3664,7 @@ abbrev Label := Nat × (Option Index ⊕ Code)
 
 def asWord (u : Code) : Word u.length :=
   let a := u.toArray
-  fun i => a[i.val]'(by simp [a])
+  fun i => a[i.val]'(Nat.lt_of_lt_of_eq i.isLt List.size_toArray.symm)
 
 theorem asWord_eq (u : Code) : List.ofFn (asWord u)=u := by
   simp [asWord]
