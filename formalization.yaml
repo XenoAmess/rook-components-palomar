@@ -27,8 +27,8 @@ status:
     reachability criterion. Further results include the singleton boundary,
     fixed positions, width-four fixed-content sorting, abstract tiling
     normalization, tail exchanges, the Johnson product, component sizes by layout,
-    short runs including both exceptional label counts and the weight
-    of each adjacent-two exceptional class, doubled runs including raw edits,
+    short runs including both exceptional label counts, individual
+    weights, the slice sum and ordinary weights, doubled runs including raw edits,
     the component-count recurrence, the weighted order on doubled runs, the
     eight-letter census and mixed small slices.
   sorry_count: 0
@@ -49,8 +49,8 @@ fidelity:
     is expressed by all coefficient equalities. Powers of the gap series
     use finite convolutions. The short-run mark uses zero-based indices,
     with p and the suffix length q converted to counts for the label.
-    Full run factorization and the remaining variable-capacity weights
-    remain outside this
+    Sums use complete lists without repetitions. Full run factorization
+    remains outside this
     comparison. Computational checks are separate from proofs.
 review:
   status: agent-reviewed
@@ -526,15 +526,99 @@ alignment:
       lean: Rook.Local.joint_size
       module: Solution
       status: proved
-    - source: "Section 3"
+    - source: "Thm 4, (8)"
       lean: Rook.Local.window_count
       module: Solution
       status: proved
-    - source: "Section 3"
+    - source: "Thm 4, (8)"
       lean: Rook.Local.joint_unit
       module: Solution
       status: proved
-    - source: "Section 3"
+    - source: "Thm 4, (8)"
       lean: Rook.Local.joint_weight
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Local.vandermonde
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Local.row_gray
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Local.fillings
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Local.low_row
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Local.high_row
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Local.one_weight
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.reflected_weight
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.expansions
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.core_count
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.slice_iff
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.core_fibre
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.restore
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.outward
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.back
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.slice_formula
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.slice_total
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.ordinary_one
+      module: Solution
+      status: proved
+    - source: "Thm 4, (8)"
+      lean: Rook.Insert.ordinary_joint
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Insert.high_count
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Insert.tail_count
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Insert.tail_order
       module: Solution
       status: proved

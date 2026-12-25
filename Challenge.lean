@@ -807,3 +807,145 @@ noncomputable def weight (M : Nat) (c : Nat → Nat) (x : Word n) :=
 theorem joint_unit (o : Both c) (v : Vertex 3 c x) (m : Joint c x p j) : weight 3 c x=1 := by sorry
 theorem joint_weight (o : Both c) (eq : n+h=c 0+4+c 3) (v : Vertex 3 c x) (m : Joint c x p j) : Total (fun y => Vertex 3 c y ∧ Walk (Step 3 c) x y) (weight 3 c) (h+1) := by sorry
 end Rook.Local
+
+-- Vandermonde
+namespace Rook.Local
+open Finite
+def conv (a b k : Nat) :=
+  ((List.range (k+1)).map fun i => choose a i * choose b (k-i)).sum
+theorem vandermonde (a b k : Nat) : conv a b k = choose (a+b) k := by sorry
+end Rook.Local
+
+-- Shade
+namespace Rook.Local
+open Short Finite
+variable {n M h a t : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
+def gray (x : Word n) : Word n := fun i => min 2 (x i)
+def palette (M : Nat) (c : Nat → Nat) := fun i => if i=2 then budget M c else c i
+theorem row_gray (o : One M c) (v : Vertex M c x) (m : Mark M c x p q) (eq : n+h=c 0+2+budget M c) (u : c 0-mult x 0=a) : gray x=mask p q (q.val+p.val-c 0+a) := by sorry
+end Rook.Local
+
+-- Paint
+namespace Rook.Local
+open Short Finite
+variable {n t k : Nat} {u y : Word n} {p q i j r : Fin n}
+structure Support (u : Word n) (i j r : Fin n) : Prop where
+  sl : Slice 2 u
+  d : i≠j
+  e : i≠r
+  f : j≠r
+  pi : u i=2
+  qj : u j=2
+  end3 : r.val+1=n
+  must : ∀ a b, b.val=a.val+1 → u a=1 → b=i ∨ b=j
+  prev : ∀ b, b=i ∨ b=j → ∃ a, b.val=a.val+1 ∧ u a=1
+def free3 (u : Word n) (i j r : Fin n) :=
+  fun s => ((1<u s ∧ s≠i) ∧ s≠j) ∧ s≠r
+noncomputable def paint (u : Word n) (r : Fin n) (T : Fin n → Prop) : Word n := by
+  classical
+  exact fun a => if a=r ∨ T a then 3 else u a
+def chosen (y : Word n) (r : Fin n) := fun a => y a=3 ∧ a≠r
+theorem fillings (s : Support u i j r) (k : Nat) : Size (fun y => Slice 3 y ∧ gray y=u ∧ mult y 3=k+1) (choose (high u-3) k) := by sorry
+end Rook.Local
+
+-- Row
+namespace Rook.Local
+open Finite Short
+variable {n M a h t : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
+def Row (M : Nat) (c : Nat → Nat) (p q : Fin n) (a : Nat) (x : Word n) :=
+  Vertex M c x ∧ Mark M c x p q ∧ c 0 - mult x 0=a
+theorem low_row (o : One 2 c) (eq : n+h=c 0+2+budget 2 c) (v : Vertex 2 c x) (m : Mark 2 c x p q) (ha : a≤h) : Total (Row 2 c p q a) (weight 2 c) 1 := by sorry
+theorem high_row (o : One 3 c) (eq : n+h=c 0+2+budget 3 c) (v : Vertex 3 c x) (m : Mark 3 c x p q) (ha : a≤h) : Total (Row 3 c p q a) (weight 3 c) (choose (c 2+c 3-3) (c 2-2)) := by sorry
+def factor (M : Nat) (c : Nat → Nat) :=
+  if M=2 then 1 else choose (budget M c-3) (c 2-2)
+theorem one_weight (o : One M c) (eq : n+h=c 0+2+budget M c) (v : Vertex M c x) (m : Mark M c x p q) : Total (fun y => Vertex M c y ∧ Walk (Step M c) x y) (weight M c) ((h+1)*factor M c) := by sorry
+end Rook.Local
+
+-- Insertion
+namespace Rook.Insert
+open Finite Local
+abbrev Code := List Nat
+def trim : Code → Code
+  | [] => []
+  | 0::u => trim u
+  | (a+1)::u => a::trim u
+def front (endOK : Bool) : Code → Prop
+  | [] => endOK=true
+  | a::_ => a=0
+def Ink (endOK : Bool) : Code → Prop
+  | [] => True
+  | 0::u => front endOK (trim u) ∧ Ink endOK u
+  | (_+1)::u => Ink endOK u
+def Expands (e : Bool) (v : Code) (k : Nat) (u : Code) :=
+  trim u=v ∧ u.count 0=k ∧ Ink e u
+def slots (e : Bool) (v : Code) := v.count 0 + e.toNat
+def ways (s k : Nat) := choose (s+k-1) k
+theorem expansions (e : Bool) (v : Code) (k : Nat) : Size (Expands e v k) (ways (slots e v) k) := by sorry
+def Track (e : Bool) (d : Nat) : Nat → Code → Prop
+  | q, [] => e=true ∨ q=d
+  | q, a::u => a≤q ∧ a<d ∧ Track e d (a+1) u
+def freq (c : Code) (i : Nat) := c[i]?.getD 0
+def Content (c u : Code) := ∀ i, u.count i=freq c i
+def Words (start endOK : Bool) (c u : Code) :=
+  Content c u ∧ Track endOK c.length (if start then c.length else 0) u
+variable {e : Bool} {q d k : Nat} {u v c : Code}
+end Rook.Insert
+
+-- Products
+namespace Rook.Insert
+open Local Finite
+def Positive (u : Code) := ∀ i ∈ u, 1≤i
+def product (f : Nat → Nat → Nat) : Code → Nat
+  | [] => 1
+  | [_] => 1
+  | a::b::c => f a b * product f (b::c)
+def coreCount := product (fun a b => choose (a+b-2) (b-1))
+def highCount := product (fun a b => choose (a+b-1) b)
+def tailCount := product (fun a b => choose (a+b) b)
+theorem core_count (c : Code) (p : Positive c) : Size (Words false false c) (coreCount c) := by sorry
+theorem high_count (c : Code) (p : Positive c) : Size (Words false true c) (highCount c) := by sorry
+theorem tail_count (c : Code) : Size (Words true true c) (tailCount c) := by sorry
+theorem tail_order (c : Code) : Tiles.tailWeight 0 c = tailCount c := by sorry
+end Rook.Insert
+
+-- Bridge
+namespace Rook.Insert
+open Short Local Finite
+variable {n d M q : Nat} {x : Word n} {c : Nat → Nat}
+def Trace (d q : Nat) (x : Word n) :=
+  (n=0 → q=d) ∧ (∀ i, i.val=0 → x i≤q) ∧
+  (∀ i, x i<d) ∧ (∀ i j, j.val=i.val+1 → x j≤x i+1) ∧
+  ∀ i, i.val+1=n → x i+1=d
+theorem slice_iff (x : Word n) (hn : 0<n) : Track false (M+1) 0 (List.ofFn x) ↔ Slice M x := by sorry
+noncomputable def profile (M : Nat) (x : Word n) :=
+  (List.range (M+1)).map (mult x)
+def Profile (n M : Nat) (c : Nat → Nat) (u : Code) :=
+  u.length=M+1 ∧ u.sum=n ∧ Positive u ∧ ∀ i, i≤M → freq u i≤c i
+theorem core_fibre {u : Code} (hn : 0<n) (g : Profile n M c u) : Size (fun x : Word n => Vertex M c x ∧ profile M x=u) (coreCount u) := by sorry
+def spare (M : Nat) (c : Nat → Nat) (u : Code) :=
+  (List.range (M+1)).map (fun i => c i - freq u i)
+theorem restore {u : Code} (l : u.length=M+1) (b : ∀ i, i≤M → freq u i≤c i) : spare M c (spare M c u)=u := by sorry
+def Remainder (h M : Nat) (c : Nat → Nat) (r : Code) :=
+  r.length=M+1 ∧ r.sum=h ∧ ∀ i, i≤M → freq r i<c i
+theorem back {r : Code} {h : Nat} (eq : n+h=total c (M+1)) (b : Remainder h M c r) : Profile n M c (spare M c r) := by sorry
+theorem outward {u : Code} {h : Nat} (eq : n+h=total c (M+1)) (b : Profile n M c u) : Remainder h M c (spare M c u) := by sorry
+end Rook.Insert
+
+-- Slices
+namespace Rook.Insert
+open Short Local Finite
+variable {n M h : Nat} {c : Nat → Nat}
+def summand (M : Nat) (c : Nat → Nat) (r : Code) :=
+  coreCount (spare M c r) * tailCount r
+theorem slice_formula (eq : n+h=total c (M+1)) (hn : 0<n) (r : List Code) (hr : Lists (Remainder h M c) r) : Total (fun x : Word n => Vertex M c x) (weight M c) (r.map (summand M c)).sum := by sorry
+theorem slice_total (eq : n+h=total c (M+1)) (hn : 0<n) : ∃ S, Total (Remainder h M c) (summand M c) S ∧ Total (fun x : Word n => Vertex M c x) (weight M c) S := by sorry
+theorem ordinary_one (o : One M c) (eq : n+h=c 0+2+budget M c) {S : Nat} (all : Total (fun x : Word n => Vertex M c x) (weight M c) S) : Total (fun x : Word n => Vertex M c x ∧ Gives M c x none) (weight M c) (S - (c 0-1-h)*(budget M c-(M-1)-h)*((h+1)*factor M c)) := by sorry
+theorem ordinary_joint (o : Both c) (eq : n+h=c 0+4+c 3) {S : Nat} (all : Total (fun x : Word n => Vertex 3 c x) (weight 3 c) S) : Total (fun x : Word n => Vertex 3 c x ∧ ∀ p j, ¬Joint c x p j) (weight 3 c) (S - ((c 0-h)*(c 3-h) - if h=0 then 1 else 0)*(h+1)) := by sorry
+end Rook.Insert
+
+-- Symmetry
+namespace Rook.Insert
+open Short Local Finite
+variable {M n h : Nat} {x : Word n} {c : Nat → Nat}
+theorem reflected_weight {p q : Fin n} (o : One 3 (mirror 3 c)) (eq : n+h=mirror 3 c 0+2+budget 3 (mirror 3 c)) (v : Vertex 3 c x) (m : Mark 3 (mirror 3 c) (reflect 3 x) p q) : Total (fun y => Vertex 3 c y ∧ Walk (Step 3 c) x y) (weight 3 c) ((h+1)*factor 3 (mirror 3 c)) := by sorry
+end Rook.Insert

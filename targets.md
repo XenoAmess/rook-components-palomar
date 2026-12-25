@@ -123,6 +123,27 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | Thm 4.3 | Rook.Local.extra_iff |
 | Thm 4.3 | Rook.Local.extra_count |
 | Thm 4.3 | Rook.Local.joint_size |
-| Section 3 | Rook.Local.window_count |
-| Section 3 | Rook.Local.joint_unit |
-| Section 3 | Rook.Local.joint_weight |
+| Thm 4, (8) | Rook.Local.window_count |
+| Thm 4, (8) | Rook.Local.joint_unit |
+| Thm 4, (8) | Rook.Local.joint_weight |
+| Thm 4, (8) | Rook.Local.vandermonde |
+| Thm 4, (8) | Rook.Local.row_gray |
+| Thm 4, (8) | Rook.Local.fillings |
+| Thm 4, (8) | Rook.Local.low_row |
+| Thm 4, (8) | Rook.Local.high_row |
+| Thm 4, (8) | Rook.Local.one_weight |
+| Thm 4, (8) | Rook.Insert.reflected_weight |
+| Thm 4, (8) | Rook.Insert.expansions |
+| Thm 4, (8) | Rook.Insert.core_count |
+| Thm 4, (8) | Rook.Insert.slice_iff |
+| Thm 4, (8) | Rook.Insert.core_fibre |
+| Thm 4, (8) | Rook.Insert.restore |
+| Thm 4, (8) | Rook.Insert.outward |
+| Thm 4, (8) | Rook.Insert.back |
+| Thm 4, (8) | Rook.Insert.slice_formula |
+| Thm 4, (8) | Rook.Insert.slice_total |
+| Thm 4, (8) | Rook.Insert.ordinary_one |
+| Thm 4, (8) | Rook.Insert.ordinary_joint |
+| Section 6 | Rook.Insert.high_count |
+| Section 6 | Rook.Insert.tail_count |
+| Section 6 | Rook.Insert.tail_order |
