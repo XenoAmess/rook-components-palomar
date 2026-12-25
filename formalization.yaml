@@ -25,7 +25,9 @@ status:
   scope: >-
     This comparison covers component factorization, the lower bounds for one
     or two consecutive interior twos, the singleton-position criterion and
-    the direct algorithm for mixed short and doubled runs. Earlier comparisons
+    the direct algorithm for mixed short and doubled runs, algorithmic bounds
+    and all three tables of finite counts. It also checks the exact projection
+    of lifted walks and a width-five instance of Theorem 8. Earlier comparisons
     cover the paired quotient, the short and doubled classifications and weights.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -48,7 +50,10 @@ fidelity:
     Sums use complete lists without repetitions. The decomposition works from the
     lowest singleton upward, retaining empty runs as trivial factors.
     The linear cost model counts array and list visits, pair tests and
-    emitted symbols. Computational checks are separate from proofs.
+    emitted symbols. Pure kernel reduction evaluates the table formulas.
+    Tables count a layout separately for each possible content. The width-five
+    certificates use complete lists of disjoint connected classes. These
+    statements do not assert correctness of a Python interpreter.
 review:
   status: agent-reviewed
   notes: Local compilation, dependency and axiom checks, and statement alignment by OpenAI Codex.
@@ -297,5 +302,261 @@ alignment:
       status: proved
     - source: "Cor 7"
       lean: Rook.Runs.linear
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.arrangements
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.multinomial
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.dominant
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.balanced
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.pair_arrangements
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.probe_count
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.trie_steps
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.quotient_work
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.four_words
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.isolated_four
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.Runs.conflict
+      module: Solution
+      status: proved
+    - source: "\u00a72"
+      lean: Rook.Runs.candidate_size
+      module: Solution
+      status: proved
+    - source: "\u00a72"
+      lean: Rook.Runs.exact_bound
+      module: Solution
+      status: proved
+    - source: "\u00a72"
+      lean: Rook.Runs.moves_bound
+      module: Solution
+      status: proved
+    - source: "\u00a72"
+      lean: Rook.Runs.job_bound
+      module: Solution
+      status: proved
+    - source: "\u00a72"
+      lean: Rook.Runs.two_loc
+      module: Solution
+      status: proved
+    - source: "\u00a72"
+      lean: Rook.Runs.exponential
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.root_size
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.view_count
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.layout_size
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.profile_layout_key
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.short_count
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.part_count
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.partition0
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.partition1
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.partition2
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.partition3
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.partition4
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.domain_lists
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.cuts_list
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.short_rows
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.double_count
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.runs_small
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.profile_count
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.profile_lists
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.profiled
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.profile_uniq
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.supported_iff
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.direct_agreement
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.census_exact
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.complete_rows
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.short_totals
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.short_exact
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.wide_exact
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.table_meaning
+      module: Solution
+      status: proved
+    - source: "Section 1"
+      lean: Rook.Model.padding
+      module: Solution
+      status: proved
+    - source: "Section 1"
+      lean: Rook.Model.pad_ok
+      module: Solution
+      status: proved
+    - source: "Section 1"
+      lean: Rook.Model.pad_exists
+      module: Solution
+      status: proved
+    - source: "Section 1"
+      lean: Rook.Model.board_word
+      module: Solution
+      status: proved
+    - source: "Section 1"
+      lean: Rook.Model.word_board
+      module: Solution
+      status: proved
+    - source: "Section 1"
+      lean: Rook.Model.transfer
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.first_pos
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.least_repair
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.unique_fix
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.root_rows
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.layout_rows
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.wide_rows
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Stats.wide_totals
+      module: Solution
+      status: proved
+    - source: "Section 6"
+      lean: Rook.first_eq
+      module: Solution
+      status: proved
+    - source: "Theorem 12"
+      lean: Rook.Trace.project_list
+      module: Solution
+      status: proved
+    - source: "Theorem 12"
+      lean: Rook.Trace.lift_list
+      module: Solution
+      status: proved
+    - source: "Theorem 12"
+      lean: Rook.Trace.exact_route
+      module: Solution
+      status: proved
+    - source: "Theorem 8 (width-five specialization)"
+      lean: Rook.Tiles.unequal_five
+      module: Solution
+      status: proved
+    - source: "Section 2 (bit bound supporting the polynomial-time claim)"
+      lean: Rook.Runs.component_bits
       module: Solution
       status: proved
