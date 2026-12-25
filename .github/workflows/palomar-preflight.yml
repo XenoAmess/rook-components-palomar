@@ -1,5 +1,8 @@
 name: Palomar mechanical preflight
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/palomar-preflight.yml']
   workflow_dispatch:
     inputs:
       commit:
@@ -12,7 +15,7 @@ permissions:
 
 jobs:
   palomar-preflight:
-    if: ${{ inputs.commit == github.sha }}
+    if: ${{ github.event_name == 'push' || inputs.commit == github.sha }}
     uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@b3d78093e93301e243d36678236afbfa3bced66a
     with:
       repository: ${{ github.repository }}
