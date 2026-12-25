@@ -30,7 +30,7 @@ status:
     short runs including both exceptional label counts, individual
     weights, the slice sum and ordinary weights, doubled runs including raw edits,
     the component-count recurrence, the weighted order on doubled runs, the
-    eight-letter census and mixed small slices.
+    eight-letter census, mixed small slices, run factorization and orders.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -49,9 +49,9 @@ fidelity:
     is expressed by all coefficient equalities. Powers of the gap series
     use finite convolutions. The short-run mark uses zero-based indices,
     with p and the suffix length q converted to counts for the label.
-    Sums use complete lists without repetitions. Full run factorization
-    remains outside this
-    comparison. Computational checks are separate from proofs.
+    Sums use complete lists without repetitions. The decomposition works from the
+    lowest singleton upward, retaining empty runs as trivial factors.
+    Computational checks are separate from proofs.
 review:
   status: agent-reviewed
   notes: Local compilation, dependency and axiom checks, and statement alignment by OpenAI Codex.
@@ -610,15 +610,119 @@ alignment:
       lean: Rook.Insert.ordinary_joint
       module: Solution
       status: proved
-    - source: "Section 6"
+    - source: "(2)\u2013(3)"
       lean: Rook.Insert.high_count
       module: Solution
       status: proved
-    - source: "Section 6"
+    - source: "(4)\u2013(5)"
       lean: Rook.Insert.tail_count
       module: Solution
       status: proved
-    - source: "Section 6"
+    - source: "(4)\u2013(5)"
       lean: Rook.Insert.tail_order
+      module: Solution
+      status: proved
+    - source: "(2)\u2013(3)"
+      lean: Rook.Peak.connected
+      module: Solution
+      status: proved
+    - source: "(2)\u2013(3)"
+      lean: Rook.Runs.unpack
+      module: Solution
+      status: proved
+    - source: "(2)\u2013(3)"
+      lean: Rook.Runs.pack
+      module: Solution
+      status: proved
+    - source: "(2)\u2013(3)"
+      lean: Rook.Runs.unique
+      module: Solution
+      status: proved
+    - source: "(2)\u2013(3)"
+      lean: Rook.Runs.high_connected
+      module: Solution
+      status: proved
+    - source: "(2)\u2013(3)"
+      lean: Rook.Runs.upper_connected
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.original
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.sort_tail
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.tail_connected
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.project_step
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.lift_step
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.split_iff
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.exists_plan
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.realize_valid
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.tuple_unique
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.factor
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.counts_exist
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.component_count
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Runs.empty_component
+      module: Solution
+      status: proved
+    - source: "(4)\u2013(5)"
+      lean: Rook.Runs.balance
+      module: Solution
+      status: proved
+    - source: "(4)\u2013(5)"
+      lean: Rook.Runs.fill
+      module: Solution
+      status: proved
+    - source: "(4)\u2013(5)"
+      lean: Rook.Runs.key_size
+      module: Solution
+      status: proved
+    - source: "(4)\u2013(5)"
+      lean: Rook.Runs.order_step
+      module: Solution
+      status: proved
+    - source: "(4)\u2013(5)"
+      lean: Rook.Runs.weights_exist
+      module: Solution
+      status: proved
+    - source: "(4)\u2013(5)"
+      lean: Rook.Runs.component_order
+      module: Solution
+      status: proved
+    - source: "(4)\u2013(5)"
+      lean: Rook.Runs.empty_factors
       module: Solution
       status: proved

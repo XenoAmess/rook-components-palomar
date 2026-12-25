@@ -14,7 +14,8 @@ by coefficient extraction, and the component censuses for selected examples.
 
 See [the statement index](targets.md) and Challenge.lean for exact scope.
 The short-run orders include summation over all possible residual
-contents. Run factorization still requires further work.
+contents. Run factorization includes the tuple bijection, component counts
+and component orders. Consecutive singletons give trivial factors.
 The source of Solution.lean consolidates the original proof modules and
 subsequent proofs, replacing file imports with a module header and public section.
 The Challenge contains statement placeholders for the comparison only.

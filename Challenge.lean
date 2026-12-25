@@ -1,12 +1,7 @@
 module
-
 public import Std
-
 @[expose] public section
-
 /-! Statements accompanying Jin Xu's Connected Components of Rook Equivalence Graphs. Positions use Fin n and start at zero. -/
-
--- Rook
 namespace Rook
 abbrev Word (n : Nat) := Fin n → Nat
 variable {n : Nat}
@@ -47,8 +42,6 @@ theorem project {x y : Word n} (h : Walk Edge x y) : mult y = mult x ∧ Walk (L
 theorem lift {x : Word n} {t : Word n} (lx : Legal x) (h : Walk (Link (mult x)) (layout x) t) : ∃ y, Walk Edge x y ∧ Legal y ∧ mult y = mult x ∧ layout y = t := by sorry
 theorem components {x y : Word n} (lx : Legal x) (ly : Legal y) : Walk Edge x y ↔ mult x = mult y ∧ Walk (Link (mult x)) (layout x) (layout y) := by sorry
 end Rook
-
--- Cut
 namespace Rook
 variable {n : Nat} {x y : Word n} {k : Nat}
 def UniqueAt (x : Word n) (k : Nat) (p : Fin n) :=
@@ -62,8 +55,6 @@ theorem no_return {p a b : Fin n} (l : Legal x) (h : UniqueAt x k p) (pa : p.val
 def address (x : Word n) (s : Word n) : Prop := Walk (Link (mult x)) (layout x) s
 theorem address_iff (lx : Legal x) (ly : Legal y) : Walk Edge x y ↔ mult x = mult y ∧ address x = address y := by sorry
 end Rook
-
--- Tiles
 namespace Rook.Tiles
 abbrev Code := List Nat
 def sig : Code → Code
@@ -86,8 +77,6 @@ def width : Code → Nat
 theorem mass (u : Code) : width u = (sig u).sum + holes u := by sorry
 theorem fixed_width {u v : Code} (h : width u = width v) : Walk Move u v ↔ sig u = sig v := by sorry
 end Rook.Tiles
-
--- Tail
 namespace Rook.Tail
 variable {n : Nat}
 def down (t : Word n) := ∀ i j : Fin n, i.val < j.val → t j ≤ t i
@@ -97,8 +86,6 @@ def Trade (lo hi : Nat) (p q : Nat × Word n) : Prop :=
   ∃ i, p.1 ≠ p.2 i ∧ q.1 = p.2 i ∧ q.2 = put p.2 i p.1
 theorem trade_to {t : Word n} (s : down t) {lo hi a w : Nat} (al : lo ≤ a) (au : a ≤ hi) (wl : lo ≤ w) (wu : w ≤ hi) (h : ∃ k, t k = w) : ∃ u, down u ∧ Walk (Trade lo hi) (a,t) (w,u) := by sorry
 end Rook.Tail
-
--- Examples
 namespace Rook.Examples
 variable {n : Nat}
 def v00112234 : Word 8 := [0,0,1,1,2,2,3,4].get
@@ -140,8 +127,6 @@ def admissiblePair (i j : Fin 13) : Prop :=
   i.val < j.val ∧ trap i ≠ trap j ∧ Legal (swap trap i j) ∧ swap trap i j 12 = 4
 theorem trap_moves : Legal trap ∧ trap 12 = 4 ∧ trap 5 > trap 6 ∧ (∀ k : Fin 3, (List.finRange 13).countP (fun i => trap i == k.val+1) = 3) ∧ ∀ i j, admissiblePair i j ↔ (i = 4 ∧ j = 5) ∨ (i = 6 ∧ j = 7) := by sorry
 end Rook.Examples
-
--- Barrier
 namespace Rook.Barrier
 variable {n k : Nat} {x y : Word n} {p q : Fin n}
 def Rise (x : Word n) : Prop :=
@@ -163,8 +148,6 @@ theorem pin (e : Move k p q x y) {a b t : Fin n} (lo : x a < k) (hi : k < x b) (
 theorem step (e : Move k p q x y) (lt : p.val < q.val) (hp : x p = k) (hq : x q = k) : y p = k ∧ y q = k := by sorry
 theorem frozen (lt : p.val < q.val) (hp : x p = k) (hq : x q = k) (walk : Walk (Move k p q) x y) : y p = k ∧ y q = k := by sorry
 end Rook.Barrier
-
--- Short
 namespace Rook.Short
 open Barrier
 variable {n : Nat} {x y : Word n} {a b i j : Fin n}
@@ -197,8 +180,6 @@ def Transfer (M : Nat) (x y : Word n) := Slice M x ∧ Slice M y ∧
   ∃ i j, x i ≠ x j ∧ y = swap x i j
 theorem sort (small : M ≤ 3) (s : Slice M x) (free : ¬ CrossedTwice x) : ∃ y, Walk (Transfer M) x y ∧ ∀ a b, b.val = a.val+1 → y a ≤ y b := by sorry
 end Rook.Short
-
--- Order
 namespace Rook
 namespace Finite
 variable {α β : Type}
@@ -221,8 +202,6 @@ theorem least_iff (lx : Legal x) (ly : Legal y) (hc : mult x = mult y) (p : Leas
 def Fills (x s z : Word n) := Legal z ∧ mult z = mult x ∧ layout z = s
 theorem order_fibres (l : Legal x) : ∃ (keys : List (Word n)) (w : Word n → Nat), Lists (address x) keys ∧ (∀ s, Size (Fills x s) (w s)) ∧ Size (Walk Edge x) (keys.map w).sum := by sorry
 end Rook
-
--- Counting
 namespace Rook.Finite
 variable {α β : Type} {m n : Nat} {P : α → Prop} {Q : β → Prop}
 def choose : Nat → Nat → Nat
@@ -240,8 +219,6 @@ def Rows (A : Nat → α → Prop) (defaultValue : α) (keys : List Nat) (z : Na
   (∀ k ∈ keys, A k (z k)) ∧ ∀ k, k ∉ keys → z k = defaultValue
 theorem product_rows (A : Nat → α → Prop) (d : α) (w : Nat → Nat) (W : ∀ i, Size (A i) (w i)) (keys : List Nat) (nd : keys.Nodup) : Size (Rows A d keys) (keys.map w).prod := by sorry
 end Rook.Finite
-
--- Johnson
 namespace Rook.Pairs
 open Finite
 variable {n : Nat} {x s z y : Word n} {k : Nat} {i : Fin n}
@@ -274,8 +251,6 @@ def Exchange (r t : Nat → Fin n → Prop) :=
     ∀ a u, (a ≠ k ∨ (u ≠ i ∧ u ≠ j)) → (r a u ↔ t a u)
 theorem edges (f : Fills x s z) (g : Fills x s y) : Edge z y ↔ Exchange (pick s z) (pick s y) := by sorry
 end Rook.Pairs
-
--- Binary
 namespace Rook.Local
 open Short Finite
 variable {n M a b : Nat} {x y z : Word n}
@@ -296,8 +271,6 @@ def Lengths (M : Nat) (c : Nat → Nat) (n : Nat) := ∃ x : Word n, Vertex M c 
 theorem two_lengths (a : 2 ≤ c 0) (b : 2 ≤ c 1) : Size (Lengths 1 c) (1 + (c 0 - 1) + (c 1 - 1)) := by sorry
 theorem one_lengths (a : 2 ≤ c 0) : Size (Lengths 0 c) (1 + (c 0 - 1)) := by sorry
 end Rook.Local
-
--- Series
 namespace Rook.Tiles
 open Finite
 def Allowed (u : Code) := ∀ r ∈ u, r = 1 ∨ 3 ≤ r
@@ -311,8 +284,6 @@ noncomputable def number (d : Nat) : Nat := by
   exact if h : ∃ b, Size (Signature d) b then Classical.choose h else 0
 theorem coefficients : number 0 = 1 ∧ number 1 = 2 ∧ number 2 = 3 ∧ ∀ d, number (d+3) + number (d+1) = 2 * number (d+2) + number d := by sorry
 end Rook.Tiles
-
--- Encoding
 namespace Rook.Tiles
 open Finite
 def Steps (q d : Nat) : Code → Prop
@@ -341,8 +312,6 @@ def part (b : Nat × Nat) : Code :=
 def scan (q : Nat) (u : Code) := (drops q u).flatMap part
 theorem scan_emit (q : Nat) (u : Code) : scan q (emit q u) = sig u := by sorry
 end Rook.Tiles
-
--- Moves
 namespace Rook.Tiles
 open Finite
 inductive Raw : Code → Code → Prop where
@@ -368,8 +337,6 @@ theorem scan_iff (du : Double 0 d u) (dv : Double 0 d v) : Walk (Edit d) u v ↔
 theorem possible (s : Code) (d : Nat) : Signature d s ↔ ∃ u, Double 0 d u ∧ scan 0 u = s := by sorry
 theorem counted (d : Nat) : Size (fun s => ∃ u, Double 0 d u ∧ scan 0 u = s) (number d) := by sorry
 end Rook.Tiles
-
--- Packing
 namespace Rook.Tiles
 def Valid (d : Nat) : Nat → Events → Prop
   | q, [] => q ≤ d
@@ -381,15 +348,11 @@ variable {q d : Nat} {u v : Code} {l k : Events}
 theorem inverse (w : q+width u=d) : Valid d q (drops q (emit q u)) ∧ pack d q (drops q (emit q u)) = u := by sorry
 theorem edges (hu : width u=d) (hv : width v=d) : Move u v ∧ u ≠ v ↔ Edit d (emit 0 u) (emit 0 v) := by sorry
 end Rook.Tiles
-
--- Total
 namespace Rook.Finite
 variable {α β : Type} {P Q : α → Prop} {f g : α → Nat} {m n : Nat}
 def Total (P : α → Prop) (f : α → Nat) (n : Nat) :=
   ∃ l, Lists P l ∧ (l.map f).sum = n
 end Rook.Finite
-
--- Weight
 namespace Rook.Tiles
 open Finite
 def tailWeight : Nat → Code → Nat
@@ -422,8 +385,6 @@ def lead : Code → Nat
   | (_+1)::_ => 0
 theorem gaps (s : Code) (ns : 0 ∉ s) (h : Nat) : Total (fun u => holes u = h ∧ core u = s) wt (coeff s.length h) := by sorry
 end Rook.Tiles
-
--- Coeff
 namespace Rook.Tiles
 open Finite
 def Merge (s t : Code) := 0 ∉ t ∧ sig t = s
@@ -442,8 +403,6 @@ def localWeight (d : Nat) (u : Code) := tailWeight 0 (residual 0 d u)
 theorem orders {s : Code} {d : Nat} (hs : Signature d s) {p : Nat → Nat} (hp : Refines s p) : Total (fun u => Double 0 d u ∧ scan 0 u=s) (localWeight d) (formula s (d-s.sum) p) := by sorry
 theorem component_order {d : Nat} {u : Code} (h : Double 0 d u) {p : Nat → Nat} (hp : Refines (scan 0 u) p) : Total (fun v => Double 0 d v ∧ Walk (Edit d) u v) (localWeight d) (formula (scan 0 u) (d-(scan 0 u).sum) p) := by sorry
 end Rook.Tiles
-
--- Census
 namespace Rook.Census
 open Tiles Examples Finite
 def Bounds (q : Nat) : Code → Prop
@@ -465,8 +424,6 @@ def label (x : Word 8) := scan 0 ((List.ofFn x).takeWhile (· < 3))
 def signatures : List Code := [[],[1],[1,1],[1,1,1],[3]]
 theorem census : words.Nodup ∧ words.length=18 ∧ rows.map List.length = [4,5,5,3,1] ∧ (rows.zip signatures).all (fun z => z.1.all (fun x => label x == z.2)) = true ∧ ∀ x : Word 8, Legal x ∧ (List.ofFn x).Perm profile ↔ x ∈ rows.flatten := by sorry
 end Rook.Census
-
--- Mixed
 namespace Rook.Census
 open Tiles
 def second (a b : Nat) : Code → Code → Bool
@@ -498,100 +455,14 @@ def groupWeight (c : Code) (l : List Code) :=
 def groups (n : Nat) (c : Code) (ls : List (List Code)) :=
   (∀ l ∈ ls, Closed n c l) ∧ ls.flatten.Nodup ∧ ∀ u, Slice n c u ↔ u ∈ ls.flatten
 def list9 : List (List Code) :=
-  [[[0,0,1,2,0,1,2,2,3],
-   [0,0,1,2,2,0,1,2,3],
-   [0,0,1,2,3,0,1,2,3],
-   [0,0,1,2,3,1,2,2,3],
-   [0,0,1,2,0,1,2,3,3],
-   [0,0,1,2,2,3,1,2,3],
-   [0,0,1,2,3,2,1,2,3],
-   [0,0,1,2,2,1,2,3,3],
-   [0,1,0,1,2,3,2,2,3],
-   [0,0,1,1,2,3,2,2,3],
-   [0,1,2,0,1,2,3,2,3],
-   [0,0,1,2,1,2,3,2,3],
-   [0,1,0,1,2,2,3,2,3],
-   [0,0,1,1,2,2,3,2,3],
-   [0,1,2,0,1,2,2,3,3],
-   [0,0,1,2,1,2,2,3,3],
-   [0,1,0,1,2,2,2,3,3],
-   [0,0,1,1,2,2,2,3,3],
-   [0,0,0,1,2,3,1,2,3],
-   [0,0,0,1,2,3,2,2,3],
-   [0,1,0,0,1,2,3,2,3],
-   [0,0,1,0,1,2,3,2,3],
-   [0,0,0,1,2,2,3,2,3],
-   [0,1,0,0,1,2,2,3,3],
-   [0,0,1,0,1,2,2,3,3],
-   [0,0,0,1,2,2,2,3,3],
-   [0,0,0,1,2,1,2,3,3],
-   [0,1,0,0,1,2,2,2,3],
-   [0,0,1,0,1,2,2,2,3],
-   [0,0,0,1,2,2,1,2,3],
-   [0,0,0,1,2,1,2,2,3],
-   [0,0,0,1,1,2,3,2,3],
-   [0,0,0,1,1,2,2,3,3],
-   [0,0,0,1,1,2,2,2,3]],
-   [[0,1,2,2,0,1,2,3,3],
-   [0,1,2,3,0,1,2,2,3],
-   [0,1,2,0,0,1,2,3,3],
-   [0,1,2,0,0,1,2,2,3]],
-   [[0,1,2,3,2,0,1,2,3],
-   [0,1,2,3,0,0,1,2,3],
-   [0,1,2,2,3,0,1,2,3],
-   [0,1,2,2,0,0,1,2,3]]]
+  [[[0,0,1,2,0,1,2,2,3],[0,0,1,2,2,0,1,2,3],[0,0,1,2,3,0,1,2,3],[0,0,1,2,3,1,2,2,3],[0,0,1,2,0,1,2,3,3],[0,0,1,2,2,3,1,2,3],[0,0,1,2,3,2,1,2,3],[0,0,1,2,2,1,2,3,3],[0,1,0,1,2,3,2,2,3],[0,0,1,1,2,3,2,2,3],[0,1,2,0,1,2,3,2,3],[0,0,1,2,1,2,3,2,3],[0,1,0,1,2,2,3,2,3],[0,0,1,1,2,2,3,2,3],[0,1,2,0,1,2,2,3,3],[0,0,1,2,1,2,2,3,3],[0,1,0,1,2,2,2,3,3],[0,0,1,1,2,2,2,3,3],[0,0,0,1,2,3,1,2,3],[0,0,0,1,2,3,2,2,3],[0,1,0,0,1,2,3,2,3],[0,0,1,0,1,2,3,2,3],[0,0,0,1,2,2,3,2,3],[0,1,0,0,1,2,2,3,3],[0,0,1,0,1,2,2,3,3],[0,0,0,1,2,2,2,3,3],[0,0,0,1,2,1,2,3,3],[0,1,0,0,1,2,2,2,3],[0,0,1,0,1,2,2,2,3],[0,0,0,1,2,2,1,2,3],[0,0,0,1,2,1,2,2,3],[0,0,0,1,1,2,3,2,3],[0,0,0,1,1,2,2,3,3],[0,0,0,1,1,2,2,2,3]],
+   [[0,1,2,2,0,1,2,3,3],[0,1,2,3,0,1,2,2,3],[0,1,2,0,0,1,2,3,3],[0,1,2,0,0,1,2,2,3]],
+   [[0,1,2,3,2,0,1,2,3],[0,1,2,3,0,0,1,2,3],[0,1,2,2,3,0,1,2,3],[0,1,2,2,0,0,1,2,3]]]
 def list8 : List (List Code) :=
-  [[[0,1,2,0,0,1,2,3],
-   [0,1,2,2,0,1,2,3],
-   [0,1,2,3,0,1,2,3],
-   [0,1,2,2,3,1,2,3],
-   [0,1,1,2,2,3,2,3],
-   [0,1,1,2,2,2,3,3],
-   [0,1,2,3,2,1,2,3],
-   [0,1,1,2,3,2,2,3],
-   [0,0,1,2,3,1,2,3],
-   [0,0,1,2,0,1,2,3],
-   [0,1,2,1,2,3,2,3],
-   [0,0,1,2,2,3,2,3],
-   [0,1,2,2,1,2,3,3],
-   [0,1,2,1,2,2,3,3],
-   [0,0,1,2,2,2,3,3],
-   [0,1,2,3,1,2,2,3],
-   [0,0,1,2,3,2,2,3],
-   [0,0,1,2,2,1,2,3],
-   [0,1,0,1,2,3,2,3],
-   [0,0,1,1,2,3,2,3],
-   [0,1,2,0,1,2,3,3],
-   [0,0,1,2,1,2,3,3],
-   [0,1,0,1,2,2,3,3],
-   [0,0,1,1,2,2,3,3],
-   [0,1,2,0,1,2,2,3],
-   [0,0,1,2,1,2,2,3],
-   [0,1,0,1,2,2,2,3],
-   [0,0,1,1,2,2,2,3],
-   [0,0,0,1,2,3,2,3],
-   [0,1,0,0,1,2,3,3],
-   [0,0,1,0,1,2,3,3],
-   [0,0,0,1,2,2,3,3],
-   [0,1,0,0,1,2,2,3],
-   [0,0,1,0,1,2,2,3],
-   [0,0,0,1,2,2,2,3],
-   [0,0,0,1,2,1,2,3],
-   [0,0,0,1,1,2,3,3],
-   [0,0,0,1,1,2,2,3]]]
+  [[[0,1,2,0,0,1,2,3],[0,1,2,2,0,1,2,3],[0,1,2,3,0,1,2,3],[0,1,2,2,3,1,2,3],[0,1,1,2,2,3,2,3],[0,1,1,2,2,2,3,3],[0,1,2,3,2,1,2,3],[0,1,1,2,3,2,2,3],[0,0,1,2,3,1,2,3],[0,0,1,2,0,1,2,3],[0,1,2,1,2,3,2,3],[0,0,1,2,2,3,2,3],[0,1,2,2,1,2,3,3],[0,1,2,1,2,2,3,3],[0,0,1,2,2,2,3,3],[0,1,2,3,1,2,2,3],[0,0,1,2,3,2,2,3],[0,0,1,2,2,1,2,3],[0,1,0,1,2,3,2,3],[0,0,1,1,2,3,2,3],[0,1,2,0,1,2,3,3],[0,0,1,2,1,2,3,3],[0,1,0,1,2,2,3,3],[0,0,1,1,2,2,3,3],[0,1,2,0,1,2,2,3],[0,0,1,2,1,2,2,3],[0,1,0,1,2,2,2,3],[0,0,1,1,2,2,2,3],[0,0,0,1,2,3,2,3],[0,1,0,0,1,2,3,3],[0,0,1,0,1,2,3,3],[0,0,0,1,2,2,3,3],[0,1,0,0,1,2,2,3],[0,0,1,0,1,2,2,3],[0,0,0,1,2,2,2,3],[0,0,0,1,2,1,2,3],[0,0,0,1,1,2,3,3],[0,0,0,1,1,2,2,3]]]
 def list7 : List (List Code) :=
-  [[[0,1,1,2,3,2,3],
-   [0,1,2,1,2,3,3],
-   [0,1,1,2,2,3,3],
-   [0,0,1,2,3,2,3],
-   [0,1,0,1,2,3,3],
-   [0,0,1,2,2,3,3],
-   [0,1,0,1,2,2,3],
-   [0,0,1,2,1,2,3],
-   [0,0,1,1,2,3,3],
-   [0,0,1,1,2,2,3]],
-   [[0,1,2,3,1,2,3],
-   [0,1,2,0,1,2,3]]]
+  [[[0,1,1,2,3,2,3],[0,1,2,1,2,3,3],[0,1,1,2,2,3,3],[0,0,1,2,3,2,3],[0,1,0,1,2,3,3],[0,0,1,2,2,3,3],[0,1,0,1,2,2,3],[0,0,1,2,1,2,3],[0,0,1,1,2,3,3],[0,0,1,1,2,2,3]],
+   [[0,1,2,3,1,2,3],[0,1,2,0,1,2,3]]]
 def before (i : Nat) (u : Code) := (u.takeWhile (· != i)).length
 def after (i : Nat) (u : Code) := before i u.reverse
 def strict (i a b h : Nat) (u : Code) : Bool :=
@@ -602,8 +473,6 @@ def joint (u : Code) : Bool := u == [0,1,2,0,1,2,3] || u == [0,1,2,3,1,2,3]
 theorem mixed : groups 9 [3,2,3,2] list9 ∧ groups 8 [3,2,3,2] list8 ∧ list9.map (groupWeight [3,2,3,2]) = [34,4,4] ∧ (list9.zip [none,some (1,3),some (1,2)]).all (fun z => z.1.all (fun u => singleLabel 1 u == z.2)) = true ∧ [0,1,2,2,0,0,1,2,3] ∈ list9.flatten ∧ [0,1,2,0,0,1,2,2,3] ∈ list9.flatten ∧ list8.length = 1 ∧ list8.flatten.all (fun u => singleLabel 2 u == none) = true := by sorry
 theorem adjacent : groups 7 [2,2,2,2] list7 ∧ list7.map (groupWeight [2,2,2,2]) = [10,2] ∧ list7.flatten.all (fun u => !(strict 1 2 4 1 u || strict 2 4 2 1 u)) = true ∧ (list7.zip [false,true]).all (fun z => z.1.all (fun u => joint u == z.2)) = true ∧ Local 7 [2,2,2,2] [0,1,2,0,1,2,3] [0,1,2,3,1,2,3] := by sorry
 end Rook.Census
-
--- Sorted
 namespace Rook.Local
 open Short Finite
 variable {n M : Nat} {x y : Word n} {c : Nat → Nat}
@@ -614,8 +483,6 @@ def Stable (x : Word n) (c : Nat → Nat) :=
   ∀ i j : Fin n, j.val=i.val+1 → CanLower x c i → x i ≠ x j
 theorem ordered_connected (cap : ∀ i, i ≤ M → 2 ≤ c i) (v : Vertex M c x) (s : Increasing x) (w : Vertex M c y) (t : Increasing y) : Walk (Step M c) x y := by sorry
 end Rook.Local
-
--- Fill
 namespace Rook.Local
 open Short Finite
 variable {n M k : Nat} {x y : Word n} {c : Nat → Nat}
@@ -627,8 +494,6 @@ def Unblocked (x : Word n) (c : Nat → Nat) := ∀ i, Jam x i → 3 ≤ c i
 theorem sortable (v : Vertex M c x) (small : M≤3) (u : Unblocked x c) : ∃ y, Vertex M c y ∧ Walk (Step M c) x y ∧ Increasing y := by sorry
 theorem no_twos (cap : ∀ i, i≤M → 2≤c i) (small : M≤3) (big : ∀ i, 0<i → i<M → 3≤c i) (v : Vertex M c x) (w : Vertex M c y) : Walk (Step M c) x y := by sorry
 end Rook.Local
-
--- High
 namespace Rook.Local
 open Short Finite Barrier
 variable {n M : Nat} {x y z : Word n} {c : Nat → Nat} {i j : Fin n}
@@ -637,8 +502,6 @@ def Parallel (x y : Word n) :=
 theorem parallel_walk (v : Vertex M c x) (w : Vertex M c y) (sm : M≤3) (p : Parallel x y) : Walk (Step M c) x y := by sorry
 variable {k : Nat} {p q : Fin n}
 end Rook.Local
-
--- Pins
 namespace Rook.Local
 open Short Finite Barrier
 variable {n M : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
@@ -659,8 +522,6 @@ noncomputable def high (x : Word n) := tally (fun i => 1<x i)
 theorem preserve (o : One M c) (w : Walk (Step M c) x y) (m : Mark M c x p q) : Mark M c y p q := by sorry
 theorem equal_walk (o : One M c) (v : Vertex M c x) (w : Vertex M c y) (a : Pair x p q) (b : Pair y p q) (e : mult x 0=mult y 0) : Walk (Step M c) x y := by sorry
 end Rook.Local
-
--- One
 namespace Rook.Local
 open Short Finite
 variable {n M : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
@@ -669,8 +530,6 @@ def WithPair (M : Nat) (c : Nat → Nat) (x : Word n) (p q : Fin n) (y : Word n)
 theorem escape (o : One M c) (v : Vertex M c x) (empty : ∀ p q, ¬Mark M c x p q) : ∃ z, Vertex M c z ∧ Walk (Step M c) x z ∧ Unblocked z c := by sorry
 theorem one_iff (o : One M c) (v : Vertex M c x) (w : Vertex M c y) : Walk (Step M c) x y ↔ ∀ p q, Mark M c x p q ↔ Mark M c y p q := by sorry
 end Rook.Local
-
--- Frame
 namespace Rook.Local
 open Short Finite
 variable {n M a b t : Nat} {x : Word n} {c : Nat → Nat} {p q : Fin n}
@@ -688,8 +547,6 @@ def Exceptional (M : Nat) (c : Nat → Nat) (n : Nat) (z : Nat × Nat) :=
 theorem exceptional_iff (o : One M c) {h : Nat} (total : n+h=c 0+2+budget M c) (z : Nat × Nat) : Exceptional M c n z ↔ (1≤z.1 ∧ z.1+h<c 0) ∧ (M-1≤z.2 ∧ z.2+h<budget M c) := by sorry
 theorem exceptional_count (o : One M c) {h : Nat} (total : n+h=c 0+2+budget M c) : Size (Exceptional M c n) ((c 0-1-h)*(budget M c-(M-1)-h)) := by sorry
 end Rook.Local
-
--- Reflection
 namespace Rook.Local
 open Short Finite
 variable {n M : Nat} {x y : Word n} {c : Nat → Nat}
@@ -698,8 +555,6 @@ def mirror (M : Nat) (c : Nat → Nat) := fun i => if i≤M then c (M-i) else c 
 theorem reflection_iff (v : Vertex M c x) (w : Vertex M c y) : Walk (Step M c) x y ↔ Walk (Step M (mirror M c)) (reflect M x) (reflect M y) := by sorry
 theorem reflected_one (v : Vertex M c x) (w : Vertex M c y) (o : One M (mirror M c)) : Walk (Step M c) x y ↔ ∀ p q, Mark M (mirror M c) (reflect M x) p q ↔ Mark M (mirror M c) (reflect M y) p q := by sorry
 end Rook.Local
-
--- Exist
 namespace Rook.Local
 open Short Finite
 variable {n M : Nat} {x : Word n} {c : Nat → Nat}
@@ -716,8 +571,6 @@ theorem gives_exists (M : Nat) (c : Nat → Nat) (x : Word n) : ∃ a, Gives M c
 theorem label_iff {y : Word n} (o : One M c) (v : Vertex M c x) (w : Vertex M c y) {a b : Option (Nat × Nat)} (u : Gives M c x a) (g : Gives M c y b) : Walk (Step M c) x y ↔ a=b := by sorry
 theorem label_count (o : One M c) {h : Nat} (lo : M+1≤n) (eq : n+h=c 0+2+budget M c) : Size (fun a => ∃ x : Word n, Vertex M c x ∧ Gives M c x a) (1+(c 0-1-h)*(budget M c-(M-1)-h)) := by sorry
 end Rook.Local
-
--- Joint
 namespace Rook.Local
 open Short Finite Barrier
 variable {n k : Nat} {x y : Word n} {c : Nat → Nat} {p q i j : Fin n}
@@ -743,8 +596,6 @@ def Joint (c : Nat → Nat) (x : Word n) (p j : Fin n) :=
 theorem has_shape (v : Vertex 3 c x) (h : Jam x 1 ∨ Jam x 2) : ∃ p i q j, Blocks x p i q j := by sorry
 theorem dichotomy (o : Both c) (v : Vertex 3 c x) (h : Blocks x p i q j) : Jam x 1 ∨ Jam (reflect 3 x) 1 := by sorry
 end Rook.Local
-
--- Persist
 namespace Rook.Local
 open Short Finite Barrier
 variable {n : Nat} {x y : Word n} {c : Nat → Nat} {p q i j : Fin n}
@@ -764,8 +615,6 @@ structure Window (p i q j : Fin n) (t : Nat) : Prop where
 theorem represent (o : Both c) (v : Vertex 3 c x) (h : Blocks x p i q j) : ∃ t, Window p i q j t ∧ x=pattern p i q j t := by sorry
 theorem pattern_ok {t : Nat} (r : Window p i q j t) : Slice 3 (pattern p i q j t) ∧ Blocks (pattern p i q j t) p i q j ∧ mult (pattern p i q j t) 0=p.val+(q.val-t) ∧ mult (pattern p i q j t) 1=2 ∧ mult (pattern p i q j t) 2=2 ∧ mult (pattern p i q j t) 3=suffix j+(t-i.val-1) := by sorry
 end Rook.Local
-
--- Window
 namespace Rook.Local
 open Short Finite
 variable {n a b : Nat} {x y : Word n} {c : Nat → Nat} {p q i j : Fin n}
@@ -775,8 +624,6 @@ theorem joint_walk (o : Both c) (v : Vertex 3 c x) (w : Vertex 3 c y) (h : Joint
 theorem joint_escape (o : Both c) (v : Vertex 3 c x) (empty : ∀ p j, ¬Joint c x p j) : ∃ y, Vertex 3 c y ∧ Walk (Step 3 c) x y ∧ Increasing y := by sorry
 theorem joint_iff (o : Both c) (v : Vertex 3 c x) (w : Vertex 3 c y) : Walk (Step 3 c) x y ↔ ∀ p j, Joint c x p j ↔ Joint c y p j := by sorry
 end Rook.Local
-
--- JointCount
 namespace Rook.Local
 open Short Finite
 variable {n h : Nat} {x y : Word n} {c : Nat → Nat} {p i q j : Fin n}
@@ -795,8 +642,6 @@ theorem joint_size (o : Both c) (eq : n+h=c 0+4+c 3) (lo : 4≤n) :
       (1 + ((c 0-h)*(c 3-h) - if h=0 then 1 else 0)) := by sorry
 theorem window_count (o : Both c) (eq : n+h=c 0+4+c 3) (v : Vertex 3 c x) (m : Joint c x p j) : Size (fun y => Vertex 3 c y ∧ Walk (Step 3 c) x y) (h+1) := by sorry
 end Rook.Local
-
--- JointWeight
 namespace Rook.Local
 open Short Finite
 variable {n h : Nat} {x y : Word n} {c : Nat → Nat} {p j : Fin n}
@@ -807,16 +652,12 @@ noncomputable def weight (M : Nat) (c : Nat → Nat) (x : Word n) :=
 theorem joint_unit (o : Both c) (v : Vertex 3 c x) (m : Joint c x p j) : weight 3 c x=1 := by sorry
 theorem joint_weight (o : Both c) (eq : n+h=c 0+4+c 3) (v : Vertex 3 c x) (m : Joint c x p j) : Total (fun y => Vertex 3 c y ∧ Walk (Step 3 c) x y) (weight 3 c) (h+1) := by sorry
 end Rook.Local
-
--- Vandermonde
 namespace Rook.Local
 open Finite
 def conv (a b k : Nat) :=
   ((List.range (k+1)).map fun i => choose a i * choose b (k-i)).sum
 theorem vandermonde (a b k : Nat) : conv a b k = choose (a+b) k := by sorry
 end Rook.Local
-
--- Shade
 namespace Rook.Local
 open Short Finite
 variable {n M h a t : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
@@ -824,8 +665,6 @@ def gray (x : Word n) : Word n := fun i => min 2 (x i)
 def palette (M : Nat) (c : Nat → Nat) := fun i => if i=2 then budget M c else c i
 theorem row_gray (o : One M c) (v : Vertex M c x) (m : Mark M c x p q) (eq : n+h=c 0+2+budget M c) (u : c 0-mult x 0=a) : gray x=mask p q (q.val+p.val-c 0+a) := by sorry
 end Rook.Local
-
--- Paint
 namespace Rook.Local
 open Short Finite
 variable {n t k : Nat} {u y : Word n} {p q i j r : Fin n}
@@ -847,8 +686,6 @@ noncomputable def paint (u : Word n) (r : Fin n) (T : Fin n → Prop) : Word n :
 def chosen (y : Word n) (r : Fin n) := fun a => y a=3 ∧ a≠r
 theorem fillings (s : Support u i j r) (k : Nat) : Size (fun y => Slice 3 y ∧ gray y=u ∧ mult y 3=k+1) (choose (high u-3) k) := by sorry
 end Rook.Local
-
--- Row
 namespace Rook.Local
 open Finite Short
 variable {n M a h t : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
@@ -860,8 +697,6 @@ def factor (M : Nat) (c : Nat → Nat) :=
   if M=2 then 1 else choose (budget M c-3) (c 2-2)
 theorem one_weight (o : One M c) (eq : n+h=c 0+2+budget M c) (v : Vertex M c x) (m : Mark M c x p q) : Total (fun y => Vertex M c y ∧ Walk (Step M c) x y) (weight M c) ((h+1)*factor M c) := by sorry
 end Rook.Local
-
--- Insertion
 namespace Rook.Insert
 open Finite Local
 abbrev Code := List Nat
@@ -890,8 +725,6 @@ def Words (start endOK : Bool) (c u : Code) :=
   Content c u ∧ Track endOK c.length (if start then c.length else 0) u
 variable {e : Bool} {q d k : Nat} {u v c : Code}
 end Rook.Insert
-
--- Products
 namespace Rook.Insert
 open Local Finite
 def Positive (u : Code) := ∀ i ∈ u, 1≤i
@@ -907,8 +740,6 @@ theorem high_count (c : Code) (p : Positive c) : Size (Words false true c) (high
 theorem tail_count (c : Code) : Size (Words true true c) (tailCount c) := by sorry
 theorem tail_order (c : Code) : Tiles.tailWeight 0 c = tailCount c := by sorry
 end Rook.Insert
-
--- Bridge
 namespace Rook.Insert
 open Short Local Finite
 variable {n d M q : Nat} {x : Word n} {c : Nat → Nat}
@@ -930,8 +761,6 @@ def Remainder (h M : Nat) (c : Nat → Nat) (r : Code) :=
 theorem back {r : Code} {h : Nat} (eq : n+h=total c (M+1)) (b : Remainder h M c r) : Profile n M c (spare M c r) := by sorry
 theorem outward {u : Code} {h : Nat} (eq : n+h=total c (M+1)) (b : Profile n M c u) : Remainder h M c (spare M c u) := by sorry
 end Rook.Insert
-
--- Slices
 namespace Rook.Insert
 open Short Local Finite
 variable {n M h : Nat} {c : Nat → Nat}
@@ -942,10 +771,143 @@ theorem slice_total (eq : n+h=total c (M+1)) (hn : 0<n) : ∃ S, Total (Remainde
 theorem ordinary_one (o : One M c) (eq : n+h=c 0+2+budget M c) {S : Nat} (all : Total (fun x : Word n => Vertex M c x) (weight M c) S) : Total (fun x : Word n => Vertex M c x ∧ Gives M c x none) (weight M c) (S - (c 0-1-h)*(budget M c-(M-1)-h)*((h+1)*factor M c)) := by sorry
 theorem ordinary_joint (o : Both c) (eq : n+h=c 0+4+c 3) {S : Nat} (all : Total (fun x : Word n => Vertex 3 c x) (weight 3 c) S) : Total (fun x : Word n => Vertex 3 c x ∧ ∀ p j, ¬Joint c x p j) (weight 3 c) (S - ((c 0-h)*(c 3-h) - if h=0 then 1 else 0)*(h+1)) := by sorry
 end Rook.Insert
-
--- Symmetry
 namespace Rook.Insert
 open Short Local Finite
 variable {M n h : Nat} {x : Word n} {c : Nat → Nat}
 theorem reflected_weight {p q : Fin n} (o : One 3 (mirror 3 c)) (eq : n+h=mirror 3 c 0+2+budget 3 (mirror 3 c)) (v : Vertex 3 c x) (m : Mark 3 (mirror 3 c) (reflect 3 x) p q) : Total (fun y => Vertex 3 c y ∧ Walk (Step 3 c) x y) (weight 3 c) ((h+1)*factor 3 (mirror 3 c)) := by sorry
 end Rook.Insert
+namespace Rook.Peak
+open Short Finite
+variable {n M : Nat} {x y : Word n} {i j r : Fin n}
+def Top (M : Nat) (x : Word n) :=
+  (∀ i, x i≤M) ∧ ∃ r, x r=M
+def Rich (M : Nat) (x : Word n) := ∀ k, k<M → 2≤mult x k
+def Maximal (x : Word n) :=
+  ∀ i j, i.val<j.val → x i<x j → Legal (swap x i j) → False
+def Gap (x : Word n) (r p : Fin n) :=
+  p.val<r.val ∧ ∃ i, i.val=p.val+1 ∧ x i≤x p
+def Normal (M : Nat) (x : Word n) :=
+  (∀ i, i.val<M → x i=i.val) ∧
+  ∀ i j, M≤i.val → i.val≤j.val → x j≤x i
+theorem connected (l : Legal x) (r : Legal y) (t : Top M x) (rich : Rich M x) (e : mult x=mult y) : Walk Edge x y := by sorry
+end Rook.Peak
+namespace Rook.Runs
+open Rook.Insert Finite
+open Census (Bounds)
+variable {a q k d : Nat} {A B u v t w : Code}
+def Under (k : Nat) (u : Code) := ∀ a ∈ u, a<k
+def shift (k : Nat) (v : Code) := v.map (fun a => a+(k+1))
+def glue (k : Nat) (u v t : Code) := u ++ k::(shift k v ++ t)
+variable {i : Nat}
+structure Data (A B u v t : Code) : Prop where
+  pre : Track false A.length 0 u
+  high : Words false true B v
+  tail : Track true A.length A.length t
+  content : Content A (u++t)
+theorem unpack (h : Words false true (A++1::B) w) : ∃ u v t, Data A B u v t ∧ glue A.length u v t=w := by sorry
+theorem pack (h : Data A B u v t) : Words false true (A++1::B) (glue A.length u v t) := by sorry
+theorem unique {u' v' t' : Code} (f : Data A B u v t) (g : Data A B u' v' t') (e : glue A.length u v t=glue A.length u' v' t') : u=u' ∧ v=v' ∧ t=t' := by sorry
+def Upper (B : Code) := Positive B ∧ B≠[] ∧ ∀ i, i+1<B.length → 2≤freq B i
+theorem high_connected {n : Nat} (h : Upper B) (x y : Word n) (f : Words false true B (List.ofFn x)) (g : Words false true B (List.ofFn y)) : Walk Edge x y := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Short Barrier Finite Rook.Insert
+variable {n M : Nat} {x y : Word n} {i j : Fin n}
+def FreeEdge (x y : Word n) :=
+  Rise x ∧ Rise y ∧ ∃ i j, x i≠x j ∧ y=swap x i j
+theorem sort_tail (l : Rise x) (t : ∀ i, x i<M) : ∃ y, Walk FreeEdge x y ∧ Tail.down y := by sorry
+theorem tail_connected (l : Rise x) (r : Rise y) (t : ∀ i, x i<M) (s : ∀ i, y i<M) (e : mult x=mult y) : Walk FreeEdge x y := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert
+variable {n a b : Nat} {x y : Word n} {u v w t : Code}
+inductive Replace (a b : Nat) : Code → Code → Prop where
+  | head (t : Code) : Replace a b (a::t) (b::t)
+  | keep (c : Nat) {u v : Code} : Replace a b u v → Replace a b (c::u) (c::v)
+inductive Switch : Code → Code → Prop where
+  | head {a b : Nat} {u v : Code} (ne : a≠b) (r : Replace b a u v) :
+      Switch (a::u) (b::v)
+  | keep (c : Nat) {u v : Code} : Switch u v → Switch (c::u) (c::v)
+def Global (A : Code) := Words false true A
+def G (A u v : Code) := Global A u ∧ Global A v ∧ Switch u v
+def Part (A u : Code) :=
+  Track false A.length 0 u ∧ ∀ i, u.count i≤freq A i
+def D (A u v : Code) :=
+  Part A u ∧ Part A v ∧ (Switch u v ∨ ∃ a b, a≠b ∧ Replace a b u v)
+variable {A B : Code}
+theorem original (v : Global A (List.ofFn x)) (y : Word n) : Walk Edge x y ↔ Walk (G A) (List.ofFn x) (List.ofFn y) := by sorry
+theorem upper_connected (h : Upper B) (f : Global B u) (g : Global B v) : Walk (G B) u v := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {n k a b : Nat} {x y : Word n} {A B u v t w u' v' t' : Code}
+theorem project_step (d : Data A B u v t) (f : Data A B u' v' t') (b : B≠[]) (pos : Positive B) (s : Switch (glue A.length u v t) (glue A.length u' v' t')) : (D A u u' ∧ v=v') ∨ (u=u' ∧ G B v v') ∨ (u=u' ∧ v=v') := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite Barrier
+open Census (Bounds)
+variable {n k : Nat} {A B u v t w u' v' t' : Code} {x y : Word n}
+theorem lift_step (d : Data A B u v t) (e : D A u u') : ∃ t', Data A B u' v t' ∧ Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u' v t') := by sorry
+theorem split_iff (d : Data A B u v t) (f : Data A B u' v' t') (b : B≠[]) (pos : Positive B) : Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u' v' t') ↔ Walk (D A) u u' ∧ Walk (G B) v v' := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A B u v t w : Code}
+def stock (A u : Code) := (List.range A.length).map (fun i => freq A i-u.count i)
+def weight (A u : Code) := tailCount (stock A u)
+theorem balance : Data A B u v t ↔ Part A u ∧ Global B v ∧ Words true true (stock A u) t := by sorry
+theorem fill (p : Part A u) (g : Global B v) : ∃ t, Data A B u v t := by sorry
+abbrev Block := Code → Prop
+def Components (V : Block) (E : Code → Code → Prop) (C : Block) :=
+  ∃ x, V x ∧ ∀ z, C z ↔ Walk E x z
+def Loc (A : Code) := Components (Part A) (D A)
+def Comps (B : Code) := Components (Global B) (G B)
+def combine (A B : Code) (C K : Block) (w : Code) :=
+  ∃ u v t, Data A B u v t ∧ C u ∧ K v ∧ glue A.length u v t=w
+variable {C K C' K' : Block}
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A B H u v t : Code} {C K : Block} {m n : Nat}
+def key (k : Nat) (w : Code) := w.takeWhile (fun i => i<k)
+theorem key_size (c : Part A u) (h : C u) (k : Comps B K) (q : Size K n) : Size (fun w => combine A B C K w ∧ key A.length w=u) (n*weight A u) := by sorry
+theorem order_step (c : Loc A C) (k : Comps B K) (p : Total C (weight A) m) (q : Size K n) : Size (combine A B C K) (m*n) := by sorry
+theorem empty_component (C : Block) : Loc [] C ↔ C=Part [] := by sorry
+theorem empty_factors : Size (Loc []) 1 ∧ Total (Part []) (weight []) 1 := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A B H : Code} {L : List Code}
+def Thick (A : Code) := ∀ i ∈ A, 2≤i
+inductive Plan : Code → List Code → Code → Prop where
+  | high {H : Code} (h : Upper H) : Plan H [] H
+  | cut {B H : Code} {L : List Code} (A : Code) (a : Thick A) (p : Plan B L H) : Plan (A++1::B) (A::L) H
+theorem exists_plan (pos : Positive B) (b : B≠[]) : ∃ L H, Plan B L H := by sorry
+def assemble : List Code → Code → Code
+  | [],H => H
+  | A::L,H => A++1::assemble L H
+def Tuple : List Code → List Block → Prop
+  | [],[] => True
+  | A::L,C::T => Loc A C ∧ Tuple L T
+  | _,_ => False
+def realize : List Code → Code → List Block → Block
+  | [],H,_ => Global H
+  | A::L,H,C::T => combine A (assemble L H) C (realize L H T)
+  | _::_,_,[] => fun _ => False
+variable {T S : List Block}
+theorem realize_valid (p : Plan B L H) (h : Tuple L T) : Comps B (realize L H T) := by sorry
+theorem tuple_unique (p : Plan B L H) (h : Tuple L T) (k : Tuple L S) (e : realize L H T=realize L H S) : T=S := by sorry
+theorem factor (p : Plan B L H) (K : Block) : Comps B K ↔ ∃ T, Tuple L T ∧ realize L H T=K ∧ ∀ S, Tuple L S → realize L H S=K → S=T := by sorry
+def Counts : List Code → List Nat → Prop
+  | [],[] => True
+  | A::L,n::ns => Size (Loc A) n ∧ Counts L ns
+  | _,_ => False
+def Weights : List Code → List Block → List Nat → Prop
+  | [],[],[] => True
+  | A::L,C::T,m::ms => Total C (weight A) m ∧ Weights L T ms
+  | _,_,_ => False
+theorem component_count (p : Plan B L H) {ns : Code} (n : Counts L ns) : Size (Comps B) ns.prod := by sorry
+theorem component_order (p : Plan B L H) (h : Tuple L T) {ms : Code} (w : Weights L T ms) : Size (realize L H T) (ms.prod * highCount H) := by sorry
+theorem counts_exist (L : List Code) : ∃ ns, Counts L ns := by sorry
+theorem weights_exist (h : Tuple L T) : ∃ ms, Weights L T ms := by sorry
+end Rook.Runs

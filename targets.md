@@ -144,6 +144,32 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | Thm 4, (8) | Rook.Insert.slice_total |
 | Thm 4, (8) | Rook.Insert.ordinary_one |
 | Thm 4, (8) | Rook.Insert.ordinary_joint |
-| Section 6 | Rook.Insert.high_count |
-| Section 6 | Rook.Insert.tail_count |
-| Section 6 | Rook.Insert.tail_order |
+| (2)–(3) | Rook.Insert.high_count |
+| (4)–(5) | Rook.Insert.tail_count |
+| (4)–(5) | Rook.Insert.tail_order |
+| (2)–(3) | Rook.Peak.connected |
+| (2)–(3) | Rook.Runs.unpack |
+| (2)–(3) | Rook.Runs.pack |
+| (2)–(3) | Rook.Runs.unique |
+| (2)–(3) | Rook.Runs.high_connected |
+| (2)–(3) | Rook.Runs.upper_connected |
+| Thm 2 | Rook.Runs.original |
+| Thm 2 | Rook.Runs.sort_tail |
+| Thm 2 | Rook.Runs.tail_connected |
+| Thm 2 | Rook.Runs.project_step |
+| Thm 2 | Rook.Runs.lift_step |
+| Thm 2 | Rook.Runs.split_iff |
+| Thm 2 | Rook.Runs.exists_plan |
+| Thm 2 | Rook.Runs.realize_valid |
+| Thm 2 | Rook.Runs.tuple_unique |
+| Thm 2 | Rook.Runs.factor |
+| Thm 2 | Rook.Runs.counts_exist |
+| Thm 2 | Rook.Runs.component_count |
+| Thm 2 | Rook.Runs.empty_component |
+| (4)–(5) | Rook.Runs.balance |
+| (4)–(5) | Rook.Runs.fill |
+| (4)–(5) | Rook.Runs.key_size |
+| (4)–(5) | Rook.Runs.order_step |
+| (4)–(5) | Rook.Runs.weights_exist |
+| (4)–(5) | Rook.Runs.component_order |
+| (4)–(5) | Rook.Runs.empty_factors |

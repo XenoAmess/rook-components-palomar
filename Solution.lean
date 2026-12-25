@@ -7641,3 +7641,1654 @@ theorem reflected_weight {p q : Fin n} (o : One 3 (mirror 3 c))
   exact ⟨_,⟨reversed t,reflection_walk h⟩,twice t.slice⟩
 
 end Rook.Insert
+
+-- Peak
+namespace Rook.Peak
+open Short Finite
+variable {n M : Nat} {x y : Word n} {i j r : Fin n}
+
+def Top (M : Nat) (x : Word n) :=
+  (∀ i, x i≤M) ∧ ∃ r, x r=M
+
+def Rich (M : Nat) (x : Word n) := ∀ k, k<M → 2≤mult x k
+
+def Maximal (x : Word n) :=
+  ∀ i j, i.val<j.val → x i<x j → Legal (swap x i j) → False
+
+theorem same (w : Walk Edge x y) : mult y=mult x := by
+  induction w with
+  | refl => rfl
+  | next _ e ih =>
+    obtain ⟨_,_,i,j,_,rfl⟩ := e
+    exact (mult_swap _ _ _).trans ih
+
+theorem top_transfer (t : Top M x) (e : mult y=mult x) : Top M y := by
+  obtain ⟨f,r,g⟩ := t
+  constructor
+  · intro i
+    by_cases a : y i≤M
+    · exact a
+    have z : mult x (y i)=0 := (tally_zero _).mpr (fun j => by have := f j;omega)
+    rw [←e] at z
+    exact False.elim ((tally_zero _).mp z i rfl)
+  apply Classical.byContradiction
+  intro no
+  have z : mult y M=0 := (tally_zero _).mpr (fun j h => no ⟨j,h⟩)
+  rw [e] at z
+  exact (tally_zero _).mp z r g
+
+theorem maximize (l : Legal x) (t : Top M x) :
+    ∃ y, Legal y ∧ Walk Edge x y ∧ Top M y ∧ Maximal y := by
+  let flip := fun u : Word n => fun i => M-u i
+  let P := fun z => ∃ u, Legal u ∧ Walk Edge x u ∧ flip u=z
+  obtain ⟨_,⟨y,h,w,rfl⟩,low⟩ := lex_least P (flip x) ⟨x,l,.refl,rfl⟩ n (by omega)
+  have u := top_transfer t (same w)
+  refine ⟨y,h,w,u,?_⟩
+  intro i j ij e s
+  have z : P (flip (swap y i j)) :=
+    ⟨_,s,w.next ⟨h,s,i,j,by omega,rfl⟩,rfl⟩
+  have g := low i i.isLt _ z (by
+    intro k b
+    simp [flip,swap,flipAt,show k≠i by omega,show k≠j by omega])
+  simp [flip,swap] at g
+  have := u.1 j
+  omega
+
+theorem last_larger (j : Fin n) (h : i.val<j.val) (e : x i<x j) :
+    ∃ k, i.val<k.val ∧ x i<x k ∧ ∀ r, k.val<r.val → x r≤x i := by
+  obtain ⟨k,⟨l,p⟩,m⟩ := Tail.extreme (fun t => i.val<t.val ∧ x i<x t)
+    (fun t => n-t.val) j ⟨h,e⟩
+  refine ⟨k,l,p,?_⟩
+  intro r d
+  exact Nat.le_of_not_gt (fun f => by have := m r ⟨by omega,f⟩;omega)
+
+theorem pull (l : Legal x) (m : Maximal x)
+    (pos : 0<i.val) (lt : i.val<j.val) (g : x i<x j)
+    (low : ∀ r, r.val+1=i.val → x j≤x r+1)
+    (last : ∀ r, j.val<r.val → x r≤x i) : False := by
+  apply m i j lt g
+  constructor
+  · intro a u
+    simp [swap,flipAt,show a≠i by omega,show a≠j by omega,l.1 _ u]
+  intro a b f
+  have := l.2 _ _ f
+  by_cases ai : a=i
+  · subst a
+    by_cases bj : b=j
+    · subst b;simp [swap];omega
+    simp [swap,flipAt,show b≠i by omega,bj];omega
+  by_cases aj : a=j
+  · subst a
+    have := last b (by omega)
+    simp [swap,flipAt,show b≠i by omega,show b≠j by omega,show j≠i by omega];omega
+  by_cases bi : b=i
+  · subst b
+    simpa [swap,flipAt,ai,aj] using low a f.symm
+  by_cases bj : b=j
+  · subst b
+    simp [swap,flipAt,show j≠i by omega,ai,aj];omega
+  simpa [swap,flipAt,ai,aj,bi,bj] using this
+
+theorem descending (l : Legal x) (m : Maximal x)
+    (t : ∀ j, r.val≤j.val → x j≤x r) (h : r.val≤i.val) :
+    ∀ j, i.val≤j.val → x j≤x i := by
+  generalize e : i.val=a
+  induction a using Nat.strongRecOn generalizing i with
+  | ind a ih =>
+    by_cases u : i=r
+    · subst i;rwa [←e]
+    let b : Fin n := ⟨i.val-1,by omega⟩
+    have z : b.val+1=i.val := by simp [b];omega
+    have cut := ih b.val (by omega) (i:=b) (by omega) rfl
+    intro j g
+    apply Nat.le_of_not_gt
+    intro d
+    have ne : i≠j := by intro v;rw [v] at d;omega
+    obtain ⟨k,p,q,s⟩ := last_larger j (by omega) d
+    apply pull l m (i:=i) (by omega) p q _ s
+    intro v f
+    have : v=b := by omega
+    rw [this]
+    have := cut k (by omega)
+    omega
+
+def Gap (x : Word n) (r p : Fin n) :=
+  p.val<r.val ∧ ∃ i, i.val=p.val+1 ∧ x i≤x p
+
+theorem forced_rise (l : Legal x) {p : Fin n} (h : ∀ j, Gap x r j → x j≤x p)
+    (t : Fin n) (u : t.val≤r.val) (v : x p<x t) : x t+r.val=x r+t.val := by
+  generalize e : r.val-t.val=a
+  induction a using Nat.strongRecOn generalizing t with
+  | ind a ih =>
+    by_cases eq : t=r
+    · rw [eq,Nat.add_comm]
+    let j : Fin n := ⟨t.val+1,by omega⟩
+    have tj : j.val=t.val+1 := rfl
+    have step : x j=x t+1 := by
+      have := l.2 t j tj
+      by_cases z : x j≤x t
+      · have := h t ⟨by omega,j,tj,z⟩;omega
+      omega
+    have := ih (r.val-j.val) (by omega) j (by omega) (by omega) rfl
+    omega
+
+theorem post (l : Legal x) (rich : Rich M x)
+    (endM : x r=M) (first : ∀ i, i.val<r.val → x i<M)
+    (p : Fin n) (e : Gap x r p) (h : ∀ j, Gap x r j → x j≤x p) :
+    ∃ j, r.val≤j.val ∧ x j=x p+1 := by
+  have sm := first p e.1
+  by_cases eq : x p+1=M
+  · exact ⟨r,by omega,by omega⟩
+  have ge := rich (x p+1) (by omega)
+  apply Classical.byContradiction
+  intro no
+  have all : ∀ j, x j=x p+1 → j.val<r.val :=
+    fun j h => Nat.lt_of_not_ge (fun le => no ⟨j,le,h⟩)
+  have ex : ∃ j, x j=x p+1 := (tally_size _).exists (Nat.lt_of_lt_of_le (by decide) ge)
+  obtain ⟨j,g⟩ := ex
+  have v := forced_rise l h j (Nat.le_of_lt (all j g)) (by omega)
+  have le : mult x (x p+1)≤1 := by
+    apply Nat.le_trans _ (Nat.le_of_eq ((tally_size (fun i => i=j)).unique (singleton _)))
+    apply tally_mono
+    intro i k
+    have := forced_rise l h i (Nat.le_of_lt (all i k)) (by omega)
+    omega
+  omega
+
+theorem ramp (l : Legal x) (m : Maximal x) (t : Top M x) (rich : Rich M x)
+    (endM : x r=M) (first : ∀ i, i.val<r.val → x i<M) :
+    ∀ p, p.val≤r.val → x p=p.val := by
+  have clean : ∀ p, ¬ Gap x r p := by
+    intro s e
+    obtain ⟨p,b,g⟩ := Tail.extreme (Gap x r) (fun j => M-x j) s e
+    have high : ∀ j, Gap x r j → x j≤x p := by
+      intro j h;have := g j h;have := t.1 j;omega
+    obtain ⟨j,h,a⟩ := post l rich endM first p b high
+    obtain ⟨pr,i,pi,low⟩ := b
+    have ne : i≠j := by intro y;rw [y] at low;omega
+    obtain ⟨k,u,v,w⟩ := last_larger (x:=x) (i:=i) j (by omega) (by omega)
+    have le : j.val≤k.val := by
+      apply Nat.le_of_not_gt
+      intro f;have := w j f;omega
+    have d := descending l m (r:=r) (i:=j)
+      (fun z _ => by have := t.1 z;omega) h k le
+    apply pull l m (i:=i) (by omega) u v _ w
+    intro z f
+    have : z=p := by omega
+    rw [this];omega
+  intro p h
+  generalize d : p.val=a
+  induction a using Nat.strongRecOn generalizing p with
+  | ind a ih =>
+    by_cases b : p.val=0
+    · rw [l.1 _ b];omega
+    let i : Fin n := ⟨p.val-1,by omega⟩
+    have ip : p.val=i.val+1 := by simp [i];omega
+    have := ih i.val (by omega) (p:=i) (by omega) rfl
+    have := l.2 i p ip
+    by_cases g : x p≤x i
+    · exact False.elim (clean i ⟨by omega,p,ip,g⟩)
+    omega
+
+def Normal (M : Nat) (x : Word n) :=
+  (∀ i, i.val<M → x i=i.val) ∧
+  ∀ i j, M≤i.val → i.val≤j.val → x j≤x i
+
+theorem normal (l : Legal x) (m : Maximal x) (t : Top M x) (rich : Rich M x) :
+    Normal M x := by
+  obtain ⟨r,f,g⟩ := Tail.extreme (fun i => x i=M) Fin.val _ (Classical.choose_spec t.2)
+  have first : ∀ i, i.val<r.val → x i<M := by
+    intro i h
+    have := t.1 i
+    by_cases e : x i=M
+    · have := g i e;omega
+    omega
+  have h := ramp l m t rich f first
+  have eq := h r (by omega)
+  exact ⟨fun i e => h i (by omega),fun i j b e =>
+    descending l m (r:=r) (fun a _ => by have := t.1 a;omega) (by omega) j e⟩
+
+theorem first_agrees (t : Normal M x) (u : Normal M y) (e : mult x=mult y)
+    (a : Fin n) (same : ∀ j, j.val<a.val → x j=y j) : x a≤y a := by
+  by_cases b : a.val<M
+  · rw [t.1 a b,u.1 a b];omega
+  apply Nat.le_of_not_gt
+  intro gt
+  have d : mult x (x a) ≤ mult y (x a) := by rw [e];omega
+  obtain ⟨i,h,g⟩ := donor d a rfl (by omega)
+  by_cases z : i.val<a.val
+  · exact g ((same i z).trans h)
+  have := u.2 a i (by omega) (by omega)
+  omega
+
+theorem unique (t : Normal M x) (u : Normal M y) (e : mult x=mult y) : x=y := by
+  funext i
+  generalize d : i.val=a
+  induction a using Nat.strongRecOn generalizing i with
+  | ind a ih =>
+    have f : ∀ j, j.val<i.val → x j=y j := fun j h => ih j.val (by omega) j rfl
+    exact Nat.le_antisymm (first_agrees t u e i f)
+      (first_agrees u t e.symm i (fun j h => (f j h).symm))
+
+theorem connected (l : Legal x) (r : Legal y) (t : Top M x)
+    (rich : Rich M x) (e : mult x=mult y) : Walk Edge x y := by
+  obtain ⟨u,a,g,f,p⟩ := maximize l t
+  obtain ⟨v,b,h,k,q⟩ := maximize r (top_transfer t e.symm)
+  have s := normal a p f (by unfold Rich;rw [same g];exact rich)
+  have w := normal b q k (by unfold Rich;rw [same h,←e];exact rich)
+  have : u=v := unique s w (by rw [same g,same h,e])
+  subst v
+  exact g.join h.rev
+
+end Rook.Peak
+
+-- Split
+namespace Rook.Runs
+open Rook.Insert Finite
+open Census (Bounds)
+variable {a q k d : Nat} {A B u v t w : Code}
+
+def Under (k : Nat) (u : Code) := ∀ a ∈ u, a<k
+
+theorem restricted (h : Track e k q u) : Under k u := by
+  induction u generalizing q with
+  | nil => simp [Under]
+  | cons a u ih =>
+    intro b hb
+    rcases List.mem_cons.mp hb with rfl|g
+    · exact h.2.1
+    exact ih h.2.2 b g
+
+theorem legal_track : Track true d q u ↔ Bounds q u ∧ Under d u := by
+  induction u generalizing q with
+  | nil => simp [Track,Bounds,Under]
+  | cons a u ih =>
+    simp only [Track,Bounds,ih]
+    simp [Under]
+    grind
+
+theorem alphabet (h : Content A u) : Under A.length u := by
+  intro i e
+  have p := List.count_pos_iff.mpr e
+  rw [h i] at p
+  by_cases f : i<A.length
+  · exact f
+  simp [freq,List.getElem?_eq_none (by omega : A.length≤i)] at p
+
+theorem root : Words false true A u ↔ Content A u ∧ Bounds 0 u := by
+  simp only [Words,legal_track,Bool.false_eq_true,ite_false]
+  exact ⟨fun h => ⟨h.1,h.2.1⟩,fun h => ⟨h.1,h.2,alphabet h.1⟩⟩
+
+theorem before (l : q≤k) (e : k ∉ u) :
+    Bounds q (u++k::w) ↔ Track false k q u ∧ Bounds (k+1) w := by
+  induction u generalizing q with
+  | nil => simp [Bounds,Track];omega
+  | cons a u ih =>
+    simp at e
+    simp only [List.cons_append,Bounds,Track]
+    by_cases h : a≤q
+    · rw [ih (by omega) e.2]
+      have : a<k := by omega
+      simp [h,this]
+    simp [h]
+
+theorem before_inv (h : Track false k q u) :
+    Bounds q (u++k::w) ↔ Bounds (k+1) w := by
+  induction u generalizing q with
+  | nil => simp [Track] at h; simp [h,Bounds]
+  | cons a u ih =>
+    simp only [List.cons_append,Bounds]
+    exact ⟨fun g => (ih h.2.2).mp g.2,fun g =>
+      ⟨h.1,(ih h.2.2).mpr g⟩⟩
+
+theorem confined (l : q≤k) (e : k ∉ w) (b : Bounds q w) : Under k w := by
+  induction w generalizing q with
+  | nil => simp [Under]
+  | cons a w ih =>
+    simp at e
+    have := b.1
+    intro i h
+    rcases List.mem_cons.mp h with rfl|h
+    · omega
+    exact ih (by omega) e.2 b.2 i h
+
+def shift (k : Nat) (v : Code) := v.map (fun a => a+(k+1))
+
+def glue (k : Nat) (u v t : Code) := u ++ k::(shift k v ++ t)
+
+theorem split_after (e : k ∉ w) (b : Bounds (q+(k+1)) w) :
+    ∃ v t, Bounds q v ∧ Track true k k t ∧ shift k v ++ t=w := by
+  induction w generalizing q with
+  | nil => exact ⟨[],[],by simp [Bounds],by simp [Track],rfl⟩
+  | cons a w ih =>
+    have f := b.1
+    by_cases l : a<k
+    · have u : Bounds k (a::w) := ⟨by omega,b.2⟩
+      exact ⟨[],a::w,by simp [Bounds],legal_track.mpr ⟨u,confined (by omega) e u⟩,rfl⟩
+    simp at e
+    have eq : a-(k+1)+(k+1)=a := by omega
+    have h : Bounds (a-(k+1)+1+(k+1)) w := by rw [show a-(k+1)+1+(k+1)=a+1 by omega];exact b.2
+    obtain ⟨v,t,g,r,s⟩ := ih e.2 h
+    exact ⟨(a-(k+1))::v,t,⟨by omega,g⟩,r,by simp only [shift,List.map_cons,List.cons_append,eq]; exact congrArg _ s⟩
+
+theorem after_inv (h : Bounds q v) (g : Track true k k t) :
+    Bounds (q+(k+1)) (shift k v ++ t) := by
+  induction v generalizing q with
+  | nil =>
+    cases t with
+    | nil => exact True.intro
+    | cons a t =>
+      obtain ⟨b,_⟩ := legal_track.mp g
+      exact ⟨Nat.le_trans b.1 (by omega),b.2⟩
+  | cons a v ih =>
+    have := h.1
+    change Bounds _ ((a+(k+1))::(shift k v++t))
+    refine ⟨by omega,?_⟩
+    rw [show a+(k+1)+1=a+1+(k+1) by omega]
+    exact ih h.2
+
+variable {i : Nat}
+
+theorem count_low (g : Under k u) (a : k≤i) : u.count i=0 :=
+  List.count_eq_zero_of_not_mem (fun e => by have := g _ e;omega)
+
+theorem shift_count (k : Nat) (v : Code) (i : Nat) :
+    (shift k v).count (i+(k+1))=v.count i := by
+  induction v with
+  | nil => rfl
+  | cons a v ih =>
+    change ((a+(k+1))::shift k v).count _=_
+    simp [List.count_cons,ih]
+
+theorem shift_zero (v : Code) (h : i≤k) :
+    (shift k v).count i=0 := by
+  apply List.count_eq_zero_of_not_mem
+  intro m
+  obtain ⟨a,_,e⟩ := List.mem_map.mp m
+  omega
+
+theorem decomp_content (a : Under A.length u) (b : Under A.length t) :
+    Content (A++1::B) (glue A.length u v t) ↔ Content A (u++t) ∧ Content B v := by
+  have small (i : Nat) (l : i<A.length) :
+      (glue A.length u v t).count i = (u++t).count i ∧
+      freq (A++1::B) i = freq A i := by
+    simp [glue,freq,List.getElem?_append_left l,List.count_append,
+      shift_zero v (Nat.le_of_lt l),show A.length≠i by omega]
+  have large (i : Nat) :
+      (glue A.length u v t).count (i+(A.length+1)) = v.count i ∧
+      freq (A++1::B) (i+(A.length+1)) = freq B i := by
+    have r : A.length≤i+(A.length+1) := by omega
+    simp only [glue,freq,List.count_append,List.count_cons,shift_count,
+      List.getElem?_append_right r,count_low a r,count_low b r,
+      show i+(A.length+1)-A.length=i+1 by omega,beq_iff_eq,
+      show A.length≠i+(A.length+1) by omega,ite_false,Nat.zero_add,Nat.add_zero]
+    simp
+  constructor
+  · intro f
+    constructor
+    · intro i
+      by_cases l : i<A.length
+      · rw [←(small i l).1,f,(small i l).2]
+      simp [List.count_append,count_low a (Nat.le_of_not_lt l),count_low b (Nat.le_of_not_lt l),
+        freq,List.getElem?_eq_none (Nat.le_of_not_lt l)]
+    intro i
+    rw [←(large i).1,f,(large i).2]
+  rintro ⟨r,s⟩ i
+  rcases Nat.lt_trichotomy i A.length with l|l|l
+  · rw [(small i l).1,r,(small i l).2]
+  · subst i
+    simp [glue,freq,List.count_append,shift_zero v (Nat.le_refl A.length),
+      count_low a (Nat.le_refl A.length),count_low b (Nat.le_refl A.length)]
+  let j := i-(A.length+1)
+  have e : i=j+(A.length+1) := by unfold j;omega
+  rw [e,(large j).1,s,(large j).2]
+
+structure Data (A B u v t : Code) : Prop where
+  pre : Track false A.length 0 u
+  high : Words false true B v
+  tail : Track true A.length A.length t
+  content : Content A (u++t)
+
+theorem unpack (h : Words false true (A++1::B) w) :
+    ∃ u v t, Data A B u v t ∧ glue A.length u v t=w := by
+  obtain ⟨f,g⟩ := root.mp h
+  have one : w.count A.length=1 := by rw [f];simp [freq]
+  obtain ⟨u,y,rfl⟩ := List.append_of_mem (List.count_pos_iff.mp (by omega : 0<w.count A.length))
+  simp [List.count_append] at one
+  obtain ⟨d,r⟩ := before (Nat.zero_le _) (List.count_eq_zero.mp (by omega)) |>.mp g
+  obtain ⟨v,t,b,z,eq⟩ := split_after (q:=0) (k:=A.length) (w:=y) (List.count_eq_zero.mp (by omega)) (by simpa using r)
+  subst y
+  obtain ⟨a,h⟩ := (decomp_content (restricted d) (restricted z)).mp f
+  exact ⟨u,v,t,⟨d,root.mpr ⟨h,b⟩,z,a⟩,rfl⟩
+
+theorem pack (h : Data A B u v t) :
+    Words false true (A++1::B) (glue A.length u v t) := by
+  obtain ⟨d,g,z,a⟩ := h
+  obtain ⟨r,b⟩ := root.mp g
+  exact root.mpr ⟨(decomp_content (restricted d) (restricted z)).mpr ⟨a,r⟩,
+    (before_inv d).mpr (by simpa using after_inv b z)⟩
+
+theorem cut_eq {r s : Code} (f : Under k u) (g : Under k v)
+    (e : u++k::r=v++k::s) : u=v ∧ r=s := by
+  induction u generalizing v with
+  | nil =>
+    cases v with
+    | nil => simpa using e
+    | cons a v =>
+      have := g a (.head _)
+      have := (List.cons.inj e).1;omega
+  | cons a u ih =>
+    cases v with
+    | nil =>
+      have := f a (.head _)
+      have := (List.cons.inj e).1;omega
+    | cons b v =>
+      obtain ⟨rfl,d⟩ := List.cons.inj e
+      obtain ⟨rfl,rfl⟩ := ih (fun a m => f _ (.tail _ m)) (fun a m => g _ (.tail _ m)) d
+      exact ⟨rfl,rfl⟩
+
+theorem equal_split {r s : Code} (l : u.length=v.length)
+    (e : u++r=v++s) : u=v ∧ r=s := by
+  have := congrArg (List.take u.length) e
+  rw [List.take_left,l,List.take_left] at this
+  subst v
+  exact ⟨rfl,List.append_cancel_left e⟩
+
+theorem shift_inj (h : shift k u=shift k v) : u=v := by
+  have := congrArg (List.map (fun i => i-(k+1))) h
+  simpa [shift,List.map_map,Function.comp_def] using this
+
+theorem unique {u' v' t' : Code} (f : Data A B u v t) (g : Data A B u' v' t')
+    (e : glue A.length u v t=glue A.length u' v' t') :
+    u=u' ∧ v=v' ∧ t=t' := by
+  obtain ⟨a,h⟩ := cut_eq (restricted f.pre) (restricted g.pre) e
+  have l := (content_length f.high.1).trans (content_length g.high.1).symm
+  obtain ⟨b,d⟩ := equal_split (by simpa [shift] using l :
+    (shift A.length v).length=(shift A.length v').length) h
+  exact ⟨a,shift_inj b,d⟩
+
+def Upper (B : Code) := Positive B ∧ B≠[] ∧ ∀ i, i+1<B.length → 2≤freq B i
+
+theorem legal_iff {n : Nat} (x : Word n) :
+    Bounds 0 (List.ofFn x) ↔ Legal x := by
+  induction n with
+  | zero => simp [Bounds,Legal]
+  | succ n =>
+    suffices ∀ m q (y : Word m), Bounds q (List.ofFn y) ↔
+        (∀ i, i.val=0 → y i≤q) ∧ ∀ i j, j.val=i.val+1 → y j≤y i+1 by
+      simpa [Legal] using this (n+1) 0 x
+    intro m
+    induction m with
+    | zero => simp [Bounds]
+    | succ m ih =>
+      intro q y
+      rw [List.ofFn_succ,Bounds,ih]
+      constructor
+      · rintro ⟨a,b,d⟩
+        constructor
+        · intro i e;rw [show i=0 from Fin.ext e];exact a
+        intro i j h
+        cases j using Fin.cases
+        · simp at h
+        rename_i j
+        cases i using Fin.cases
+        · exact b j (by simpa using h)
+        rename_i i
+        exact d i j (by simpa using h)
+      rintro ⟨a,b⟩
+      exact ⟨a 0 rfl,fun i e => b 0 i.succ (by simp [e]),
+        fun i j e => b i.succ j.succ (by simp [e])⟩
+
+theorem high_connected {n : Nat} (h : Upper B) (x y : Word n)
+    (f : Words false true B (List.ofFn x)) (g : Words false true B (List.ofFn y)) :
+    Walk Edge x y := by
+  obtain ⟨a,b,c⟩ := h
+  obtain ⟨hx,lx⟩ := root.mp f
+  obtain ⟨hy,ly⟩ := root.mp g
+  have mx : ∀ i, mult x i=freq B i := fun i => (counts x i).symm.trans (hx i)
+  have my : ∀ i, mult y i=freq B i := fun i => (counts y i).symm.trans (hy i)
+  apply Peak.connected (M:=B.length-1) ((legal_iff x).mp lx) ((legal_iff y).mp ly)
+  · constructor
+    · intro i
+      have := alphabet hx _ (List.mem_ofFn.mpr ⟨i,rfl⟩)
+      omega
+    have ne : 0<B.length := List.length_pos_iff.mpr b
+    have r : B.length-1<B.length := by omega
+    have e : 0<freq B (B.length-1) := by
+      unfold freq;rw [List.getElem?_eq_getElem r]
+      exact a _ (List.getElem_mem r)
+    exact List.mem_ofFn.mp (List.count_pos_iff.mp (by rw [hx];exact e))
+  · intro i d;rw [mx];exact c i (by omega)
+  exact funext (fun i => (mx i).trans (my i).symm)
+
+end Rook.Runs
+
+-- FreeTail
+namespace Rook.Runs
+open Short Barrier Finite Rook.Insert
+variable {n M : Nat} {x y : Word n} {i j : Fin n}
+
+def FreeEdge (x y : Word n) :=
+  Rise x ∧ Rise y ∧ ∃ i j, x i≠x j ∧ y=swap x i j
+
+theorem unchanged (p : Walk FreeEdge x y) : mult y=mult x := by
+  induction p with
+  | refl => rfl
+  | next _ e ih =>
+    obtain ⟨_,_,i,j,_,rfl⟩ := e
+    exact (mult_swap _ _ _).trans ih
+
+theorem undo (p : Walk FreeEdge x y) : Walk FreeEdge y x := by
+  induction p with
+  | refl => exact .refl
+  | next _ e ih =>
+    obtain ⟨a,b,i,j,f,rfl⟩ := e
+    exact (Walk.next .refl ⟨b,a,i,j,by simp [swap,f.symm],(swap_swap _ _ _).symm⟩).join ih
+
+theorem trade (l : Rise x) (lt : i.val<j.val) (g : x i<x j)
+    (low : ∀ r, r.val+1=i.val → x j≤x r+1)
+    (last : ∀ r, j.val<r.val → x r≤x i) : FreeEdge x (swap x i j) := by
+  refine ⟨l,?_,i,j,by omega,rfl⟩
+  intro a b f
+  have := l _ _ f
+  by_cases ai : a=i
+  · subst a
+    by_cases bj : b=j
+    · subst b;simp [swap];omega
+    simp [swap,flipAt,show b≠i by omega,bj];omega
+  by_cases aj : a=j
+  · subst a
+    have := last b (by omega)
+    simp [swap,flipAt,show b≠i by omega,show b≠j by omega,show j≠i by omega];omega
+  by_cases bi : b=i
+  · subst b
+    simpa [swap,flipAt,ai,aj] using low a f.symm
+  by_cases bj : b=j
+  · subst b
+    simp [swap,flipAt,show j≠i by omega,ai,aj];omega
+  simpa [swap,flipAt,ai,aj,bi,bj] using this
+
+theorem bound_walk (t : ∀ i, x i<M) (p : Walk FreeEdge x y) :
+    ∀ i, y i<M := by
+  induction p with
+  | refl => exact t
+  | next _ e ih =>
+    obtain ⟨_,_,i,j,_,rfl⟩ := e
+    exact fun a => ih _
+
+theorem sort_tail (l : Rise x) (t : ∀ i, x i<M) :
+    ∃ y, Walk FreeEdge x y ∧ Tail.down y := by
+  let flip := fun u : Word n => fun i => M-u i
+  let P := fun z => ∃ u, Rise u ∧ Walk FreeEdge x u ∧ flip u=z
+  obtain ⟨_,⟨y,h,w,rfl⟩,low⟩ := lex_least P (flip x) ⟨x,l,.refl,rfl⟩ n (by omega)
+  have u := bound_walk t w
+  refine ⟨y,w,?_⟩
+  intro i
+  generalize e : i.val=a
+  induction a using Nat.strongRecOn generalizing i with
+  | ind a ih =>
+    intro j lt
+    apply Nat.le_of_not_gt
+    intro bad
+    obtain ⟨k,ik,g,f⟩ := Peak.last_larger (i:=i) j (by omega) bad
+    have step := trade h ik g (by
+      intro r v
+      have := ih r.val (by omega) r rfl k (by omega)
+      omega) f
+    have z : P (flip (swap y i k)) := ⟨_,step.2.1,w.next step,rfl⟩
+    have d := low i i.isLt _ z (by
+      intro r b
+      simp [flip,swap,flipAt,show r≠i by omega,show r≠k by omega])
+    simp [flip,swap] at d
+    have := u k
+    omega
+
+theorem sorted_unique (f : Tail.down x) (g : Tail.down y) (e : mult x=mult y) : x=y := by
+  apply Peak.unique (M:=0) _ _ e
+  · refine ⟨by intros;omega,?_⟩
+    intro i j _ l
+    by_cases a : i=j
+    · subst j;omega
+    exact f i j (by omega)
+  refine ⟨by intros;omega,?_⟩
+  intro i j _ l
+  by_cases a : i=j
+  · subst j;omega
+  exact g i j (by omega)
+
+theorem tail_connected (l : Rise x) (r : Rise y)
+    (t : ∀ i, x i<M) (s : ∀ i, y i<M) (e : mult x=mult y) : Walk FreeEdge x y := by
+  obtain ⟨a,u,h⟩ := sort_tail l t
+  obtain ⟨b,v,g⟩ := sort_tail r s
+  have := sorted_unique h g (by rw [unchanged u,unchanged v,e])
+  subst b
+  exact u.join (undo v)
+
+end Rook.Runs
+
+-- Exchanges
+namespace Rook.Runs
+open Rook.Insert
+variable {n a b : Nat} {x y : Word n} {u v w t : Code}
+
+inductive Replace (a b : Nat) : Code → Code → Prop where
+  | head (t : Code) : Replace a b (a::t) (b::t)
+  | keep (c : Nat) {u v : Code} : Replace a b u v → Replace a b (c::u) (c::v)
+
+inductive Switch : Code → Code → Prop where
+  | head {a b : Nat} {u v : Code} (ne : a≠b) (r : Replace b a u v) :
+      Switch (a::u) (b::v)
+  | keep (c : Nat) {u v : Code} : Switch u v → Switch (c::u) (c::v)
+
+theorem Replace.length (r : Replace a b u v) : u.length=v.length := by
+  induction r <;> simp_all
+
+theorem Replace.rev (r : Replace a b u v) : Replace b a v u := by
+  induction r with
+  | head => exact .head _
+  | keep a _ ih => exact .keep _ ih
+
+theorem Replace.uses (r : Replace a b u v) : a ∈ u := by
+  induction r with
+  | head => exact .head _
+  | keep _ _ ih => exact .tail _ ih
+
+theorem Switch.rev (r : Switch u v) : Switch v u := by
+  induction r with
+  | head ne r => exact .head ne.symm r.rev
+  | keep _ _ ih => exact .keep _ ih
+
+theorem Switch.length (r : Switch u v) : u.length=v.length := by
+  induction r with
+  | head _ r => simp [r.length]
+  | keep _ _ ih => simp [ih]
+
+theorem replace_put (x : Word n) (i : Fin n) (b : Nat) :
+    Replace (x i) b (List.ofFn x) (List.ofFn (Tail.put x i b)) := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    rw [List.ofFn_succ,List.ofFn_succ]
+    cases i using Fin.cases with
+    | zero =>
+      simp [Tail.put]
+      exact .head _
+    | succ i =>
+      simp only [Tail.put,Ne.symm (Fin.succ_ne_zero i),ite_false,Fin.succ_inj]
+      exact Replace.keep (x 0) (ih (fun j => x j.succ) i)
+
+theorem get_replace (r : Replace a b (List.ofFn x) v) :
+    ∃ i, x i=a ∧ v=List.ofFn (Tail.put x i b) := by
+  induction n generalizing v with
+  | zero => rw [List.ofFn_zero] at r;cases r
+  | succ n ih =>
+    rw [List.ofFn_succ] at r
+    cases r with
+    | head =>
+      refine ⟨0,rfl,?_⟩
+      rw [List.ofFn_succ];simp [Tail.put,Fin.succ_ne_zero]
+    | keep _ h =>
+      obtain ⟨i,e,rfl⟩ := ih h
+      refine ⟨i.succ,e,?_⟩
+      rw [List.ofFn_succ (f:=Tail.put x i.succ b)]
+      simp only [Tail.put,Ne.symm (Fin.succ_ne_zero i),ite_false,Fin.succ_inj];rfl
+
+theorem swap_zero (x : Word (n+1)) (j : Fin n) :
+    List.ofFn (swap x 0 j.succ)=x j.succ::List.ofFn (Tail.put (fun i => x i.succ) j (x 0)) := by
+  rw [List.ofFn_succ]
+  simp only [swap,flipAt,Fin.succ_ne_zero,ite_false,Fin.succ_inj]
+  congr 2
+  funext i
+  unfold Tail.put
+  split <;> rfl
+
+theorem swap_succ (x : Word (n+1)) (i j : Fin n) :
+    List.ofFn (swap x i.succ j.succ)=x 0::List.ofFn (swap (fun t => x t.succ) i j) := by
+  rw [List.ofFn_succ]
+  simp only [swap,flipAt,Ne.symm (Fin.succ_ne_zero i),Ne.symm (Fin.succ_ne_zero j),ite_false,Fin.succ_inj]
+  congr 2
+  funext k
+  unfold swap flipAt
+  split <;> try split
+  all_goals rfl
+
+theorem swapped (x : Word n) (i j : Fin n) (h : x i≠x j) :
+    Switch (List.ofFn x) (List.ofFn (swap x i j)) := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    rw [List.ofFn_succ]
+    cases i using Fin.cases <;> cases j using Fin.cases
+    · contradiction
+    · rename_i j
+      rw [swap_zero]
+      exact .head h (replace_put (fun a => x a.succ) j (x 0))
+    · rename_i i
+      have eq : swap x i.succ 0=swap x 0 i.succ := by
+        funext t
+        have z := Fin.succ_ne_zero i
+        unfold swap flipAt
+        repeat' split
+        all_goals first | rfl | omega
+      rw [eq,swap_zero]
+      exact .head h.symm (replace_put (fun a => x a.succ) i (x 0))
+    rw [swap_succ]
+    exact .keep _ (ih _ _ _ h)
+
+theorem get_switch (s : Switch (List.ofFn x) v) :
+    ∃ i j, x i≠x j ∧ v=List.ofFn (swap x i j) := by
+  induction n generalizing v with
+  | zero => rw [List.ofFn_zero] at s;cases s
+  | succ n ih =>
+    rw [List.ofFn_succ] at s
+    cases s with
+    | head e r =>
+      obtain ⟨j,l,rfl⟩ := get_replace r
+      refine ⟨0,j.succ,by simpa [l] using e,?_⟩
+      rw [swap_zero,l]
+    | keep _ h =>
+      obtain ⟨i,j,g,rfl⟩ := ih h
+      exact ⟨i.succ,j.succ,g,(swap_succ _ _ _).symm⟩
+
+theorem Replace.left (r : Replace a b u v) (t : Code) : Replace a b (u++t) (v++t) := by
+  induction r with
+  | head => exact .head _
+  | keep _ _ ih => exact .keep _ ih
+
+theorem Replace.right (r : Replace a b u v) (t : Code) : Replace a b (t++u) (t++v) := by
+  induction t with
+  | nil => exact r
+  | cons _ _ ih => exact .keep _ ih
+
+theorem Switch.left (r : Switch u v) (t : Code) : Switch (u++t) (v++t) := by
+  induction r with
+  | head e r => exact .head e (r.left t)
+  | keep _ _ ih => exact .keep _ ih
+
+theorem Switch.right (r : Switch u v) (t : Code) : Switch (t++u) (t++v) := by
+  induction t with
+  | nil => exact r
+  | cons _ _ ih => exact .keep _ ih
+
+theorem Switch.across (ne : a≠b) (r : Replace a b u v) (s : Replace b a t w) :
+    Switch (u++t) (v++w) := by
+  induction r with
+  | head l => exact .head ne (s.right l)
+  | keep _ _ ih => exact .keep _ ih
+
+theorem Replace.split (l : u.length=v.length) (r : Replace a b (u++t) (v++w)) :
+    Replace a b u v ∧ t=w ∨ u=v ∧ Replace a b t w := by
+  induction u generalizing v with
+  | nil => cases v <;> simp_all
+  | cons d u ih =>
+    cases v with
+    | nil => simp at l
+    | cons g v =>
+      have h := Nat.succ.inj l
+      simp only [List.cons_append] at r
+      generalize e : v++w=z at r
+      cases r with
+      | head =>
+        obtain ⟨rfl,rfl⟩ := equal_split h e.symm
+        exact .inl ⟨.head _,rfl⟩
+      | keep _ r =>
+        subst z
+        rcases ih h r with ⟨f,s⟩|⟨rfl,s⟩
+        · exact .inl ⟨.keep _ f,s⟩
+        exact .inr ⟨rfl,s⟩
+
+theorem Switch.split (l : u.length=v.length) (r : Switch (u++t) (v++w)) :
+    Switch u v ∧ t=w ∨ u=v ∧ Switch t w ∨
+      ∃ a b, a≠b ∧ Replace a b u v ∧ Replace b a t w := by
+  induction u generalizing v with
+  | nil => cases v <;> simp_all
+  | cons d u ih =>
+    cases v with
+    | nil => simp at l
+    | cons g v =>
+      have h := Nat.succ.inj l
+      simp only [List.cons_append] at r
+      cases r with
+      | head ne f =>
+        rcases Replace.split h f with ⟨p,e⟩|⟨rfl,e⟩
+        · exact .inl ⟨.head ne p,e⟩
+        exact .inr (.inr ⟨_,_,ne,.head _,e⟩)
+      | keep _ r =>
+        rcases ih h r with ⟨f,s⟩|⟨rfl,s⟩|⟨a,b,ne,f,g⟩
+        · exact .inl ⟨.keep _ f,s⟩
+        · exact .inr (.inl ⟨rfl,s⟩)
+        exact .inr (.inr ⟨a,b,ne,.keep _ f,g⟩)
+
+theorem Switch.content (r : Switch u v) (a : Nat) : u.count a=v.count a := by
+  generalize e : u.length=n
+  obtain ⟨x,rfl⟩ := list_word e
+  obtain ⟨i,j,_,rfl⟩ := get_switch r
+  rw [counts,counts,mult_swap]
+
+theorem Replace.new_count (r : Replace a b u v) (ne : a≠b) :
+    v.count b=u.count b+1 := by
+  induction r with
+  | head => simp [ne]
+  | keep d h ih => simp only [List.count_cons,ih];omega
+
+def Global (A : Code) := Words false true A
+def G (A u v : Code) := Global A u ∧ Global A v ∧ Switch u v
+
+def Part (A u : Code) :=
+  Track false A.length 0 u ∧ ∀ i, u.count i≤freq A i
+def D (A u v : Code) :=
+  Part A u ∧ Part A v ∧ (Switch u v ∨ ∃ a b, a≠b ∧ Replace a b u v)
+
+variable {A B : Code}
+
+theorem Global.step (h : Global A u) (s : Switch u v) (b : Census.Bounds 0 v) :
+    Global A v := root.mpr ⟨fun i => (s.content i).symm.trans (h.1 i),b⟩
+
+theorem G.rev (h : G A u v) : G A v u := ⟨h.2.1,h.1,h.2.2.rev⟩
+
+theorem G.back (w : Walk (G A) u v) : Walk (G A) v u := by
+  induction w with
+  | refl => exact .refl
+  | next _ e ih => exact (Walk.next .refl e.rev).join ih
+
+theorem to_global (v : Global A (List.ofFn x)) (r : Walk Edge x y) :
+    Global A (List.ofFn y) ∧ Walk (G A) (List.ofFn x) (List.ofFn y) := by
+  induction r with
+  | refl => exact ⟨v,.refl⟩
+  | next _ e ih =>
+    obtain ⟨_,l,i,j,h,rfl⟩ := e
+    have s := swapped _ i j h
+    have g := ih.1.step s ((legal_iff _).mpr l)
+    exact ⟨g,ih.2.next ⟨ih.1,g,s⟩⟩
+
+theorem from_global (r : Walk (G A) (List.ofFn x) v) :
+    ∃ y, List.ofFn y=v ∧ Walk Edge x y := by
+  induction r with
+  | refl => exact ⟨x,rfl,.refl⟩
+  | next _ e ih =>
+    obtain ⟨z,rfl,w⟩ := ih
+    obtain ⟨i,j,h,rfl⟩ := get_switch e.2.2
+    exact ⟨_,rfl,w.next ⟨(legal_iff _).mp (root.mp e.1).2,
+      (legal_iff _).mp (root.mp e.2.1).2,i,j,h,rfl⟩⟩
+
+theorem original (v : Global A (List.ofFn x)) (y : Word n) :
+    Walk Edge x y ↔ Walk (G A) (List.ofFn x) (List.ofFn y) := by
+  refine ⟨fun w => (to_global v w).2,?_⟩
+  intro h
+  obtain ⟨z,e,r⟩ := from_global h
+  rwa [list_inj e] at r
+
+theorem terminal (v : Global A u) (w : Walk (G A) u t) : Global A t := by
+  cases w with
+  | refl => exact v
+  | next _ e => exact e.2.1
+
+theorem upper_connected (h : Upper B) (f : Global B u) (g : Global B v) :
+    Walk (G B) u v := by
+  obtain ⟨x,rfl⟩ := list_word (content_length f.1)
+  obtain ⟨y,rfl⟩ := list_word (content_length g.1)
+  exact (original f y).mp (high_connected h x y f g)
+
+theorem Data.part (e : Data A B u v t) : Part A u := by
+  refine ⟨e.pre,?_⟩
+  intro i
+  have := e.content i
+  rw [List.count_append] at this
+  omega
+
+theorem D.equal (e : D A u v) : u.length=v.length := by
+  rcases e.2.2 with s|⟨_,_,_,s⟩ <;> exact s.length
+
+end Rook.Runs
+
+-- Project
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {n k a b : Nat} {x y : Word n} {A B u v t w u' v' t' : Code}
+
+theorem Replace.map (s : Replace a b u v) (f : Nat → Nat) :
+    Replace (f a) (f b) (u.map f) (v.map f) := by
+  induction s with
+  | head => exact .head _
+  | keep _ _ ih => exact .keep _ ih
+
+theorem Switch.map (s : Switch u v) (f : Nat → Nat)
+    (inj : ∀ a ∈ u, ∀ b ∈ u, f a=f b → a=b) : Switch (u.map f) (v.map f) := by
+  induction s with
+  | head ne r => exact .head (fun h => ne (inj _ (.head _) _ (.tail _ r.uses) h)) (r.map f)
+  | keep _ _ ih =>
+    exact .keep _ (ih fun a u b v => inj a (.tail _ u) b (.tail _ v))
+
+theorem Switch.shifted (s : Switch u v) (k : Nat) :
+    Switch (shift k u) (shift k v) := s.map _ (by intros;omega)
+
+theorem in_shift (m : a ∈ shift k u) : k<a := by
+  obtain ⟨b,_,eq⟩ := List.mem_map.mp m
+  omega
+
+theorem unshift (s : Switch (shift k u) (shift k v)) : Switch u v := by
+  have := s.map (fun a => a-(k+1)) (by
+    intro a h b g f
+    have := in_shift h
+    have := in_shift g
+    omega)
+  simpa [shift,List.map_map,Function.comp_def] using this
+
+theorem at_cut (e : List.ofFn x=u++k::v) (h : k ∉ u) (r : k ∉ v) :
+    ∃ p, UniqueAt x k p ∧ p.val=u.length := by
+  have l : n=u.length+(v.length+1) := by simpa using congrArg List.length e
+  let p : Fin n := ⟨u.length,by omega⟩
+  have ep : p.val=u.length := rfl
+  have g := congrArg (fun w => w[p.val]?) e
+  rw [List.getElem?_eq_getElem (by simp),List.getElem_ofFn] at g
+  have xp : x p=k := by simpa [ep] using g
+  refine ⟨p,⟨xp,?_⟩,ep⟩
+  intro i hi
+  apply Classical.byContradiction
+  intro ne
+  have z : mult x k=1 := by
+    rw [←counts,e]
+    simp [List.count_append,List.count_eq_zero_of_not_mem h,List.count_eq_zero_of_not_mem r]
+  have a := tally_lt (p:=fun t => t=p) (q:=fun t => x t=k)
+    (by rintro _ rfl;exact xp) i hi ne
+  rw [(tally_size _).unique (singleton _)] at a
+  unfold mult at z
+  omega
+
+theorem cut_info (d : Data A B u v t) (b : B≠[]) (pos : Positive B)
+    (e : List.ofFn x=glue A.length u v t) :
+    ∃ p, Boundary x A.length p ∧ p.val=u.length := by
+  have l := restricted d.pre
+  have r := restricted d.tail
+  obtain ⟨p,h,g⟩ := at_cut e
+    (fun i => by have := l _ i;omega) (by
+      intro i
+      rcases List.mem_append.mp i with k|k
+      · have := in_shift k;omega
+      have := r _ k;omega)
+  have a := (legal_iff _).mp (root.mp (e.symm ▸ pack d)).2
+  refine ⟨p,boundary a h ?_,g⟩
+  have hp : 0<freq B 0 := by
+    cases B with
+    | nil => contradiction
+    | cons i c => exact pos i (.head _)
+  have m : 0 ∈ v := List.count_pos_iff.mp (by rw [d.high.1];exact hp)
+  have w : 0+(A.length+1) ∈ List.ofFn x := by
+    rw [e,glue]
+    exact List.mem_append.mpr (.inr (.tail _ (List.mem_append.mpr
+      (.inl (List.mem_map.mpr ⟨0,m,rfl⟩)))))
+  obtain ⟨i,r⟩ := List.mem_ofFn.mp w
+  exact ⟨i,by omega⟩
+
+theorem same_cut (d : Data A B u v t) (f : Data A B u' v' t')
+    (b : B≠[]) (pos : Positive B)
+    (s : Switch (glue A.length u v t) (glue A.length u' v' t')) :
+    u.length=u'.length := by
+  generalize e : (glue A.length u v t).length=n
+  obtain ⟨x,h⟩ := list_word e
+  obtain ⟨y,g⟩ := list_word (s.length.symm.trans e)
+  obtain ⟨i,ix,ie⟩ := cut_info d b pos h
+  obtain ⟨j,jy,je⟩ := cut_info f b pos g
+  rw [←h,←g] at s
+  obtain ⟨a,r,k,q⟩ := get_switch s
+  have ed : Edge x y := ⟨(legal_iff _).mp (by rw [h];exact (root.mp (pack d)).2),
+    (legal_iff _).mp (by rw [g];exact (root.mp (pack f)).2),a,r,k,list_inj q⟩
+  rw [←ie,←je,(jy.uniq.2 _ (fixed_step ix ed).uniq.1)]
+
+theorem Switch.strip (h : Switch (k::u) (k::v)) : Switch u v := by
+  cases h with
+  | head ne _ => contradiction
+  | keep _ r => exact r
+
+theorem Replace.strip (h : Replace a b (k::u) (k::v)) (e : a≠b) :
+    Replace a b u v := by
+  cases h with
+  | head => contradiction
+  | keep _ r => exact r
+
+theorem project_step (d : Data A B u v t) (f : Data A B u' v' t')
+    (b : B≠[]) (pos : Positive B)
+    (s : Switch (glue A.length u v t) (glue A.length u' v' t')) :
+    (D A u u' ∧ v=v') ∨ (u=u' ∧ G B v v') ∨ (u=u' ∧ v=v') := by
+  have e := same_cut d f b pos s
+  have h : (shift A.length v).length=(shift A.length v').length := by
+    simp [shift,content_length d.high.1,content_length f.high.1]
+  rcases Switch.split e s with ⟨l,r⟩|⟨rfl,r⟩|⟨a,b,g,l,r⟩
+  · have := (equal_split h (List.cons.inj r).2).1
+    exact .inl ⟨⟨d.part,f.part,.inl l⟩,shift_inj this⟩
+  · right
+    rcases Switch.split h r.strip with ⟨z,_⟩|⟨z,_⟩|⟨a,b,_,z,p⟩
+    · exact .inl ⟨rfl,d.high,f.high,unshift z⟩
+    · exact .inr ⟨rfl,shift_inj z⟩
+    have := in_shift z.uses
+    have := restricted f.tail a p.rev.uses
+    omega
+  left
+  rcases Replace.split h (r.strip g.symm) with ⟨z,_⟩|⟨z,_⟩
+  · have := in_shift z.uses
+    have := restricted f.pre b l.rev.uses
+    omega
+  exact ⟨⟨d.part,f.part,.inr ⟨a,b,g,l⟩⟩,shift_inj z⟩
+
+theorem project_path (d : Data A B u v t) (b : B≠[]) (pos : Positive B)
+    (p : Walk (G (A++1::B)) (glue A.length u v t) w) :
+    ∃ a y r, Data A B a y r ∧ glue A.length a y r=w ∧ Walk (D A) u a ∧ Walk (G B) v y := by
+  induction p with
+  | refl => exact ⟨_,_,_,d,rfl,.refl,.refl⟩
+  | @next z w _ e ih =>
+    obtain ⟨a,y,r,g,rfl,x1,x2⟩ := ih
+    obtain ⟨a',y',r',f,rfl⟩ := unpack e.2.1
+    refine ⟨_,_,_,f,rfl,?_⟩
+    rcases project_step g f b pos e.2.2 with ⟨h,rfl⟩|⟨rfl,h⟩|⟨rfl,rfl⟩
+    · exact ⟨x1.next h,x2⟩
+    · exact ⟨x1,x2.next h⟩
+    exact ⟨x1,x2⟩
+
+theorem project_both (d : Data A B u v t) (f : Data A B u' v' t')
+    (b : B≠[]) (pos : Positive B)
+    (p : Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u' v' t')) :
+    Walk (D A) u u' ∧ Walk (G B) v v' := by
+  obtain ⟨a,y,r,g,e,x1,x2⟩ := project_path d b pos p
+  obtain ⟨rfl,rfl,_⟩ := unique g f e
+  exact ⟨x1,x2⟩
+
+end Rook.Runs
+
+-- Lifting
+namespace Rook.Runs
+open Rook.Insert Finite Barrier
+open Census (Bounds)
+variable {n k : Nat} {A B u v t w u' v' t' : Code} {x y : Word n}
+
+theorem tail_test : Track true k k (List.ofFn x) ↔ Rise x ∧ ∀ i, x i<k := by
+  rw [legal_track]
+  have e : ∀ m q (y : Word m), Bounds q (List.ofFn y) ↔
+      (∀ i, i.val=0 → y i≤q) ∧ ∀ i j, j.val=i.val+1 → y j≤y i+1 := by
+    intro m
+    induction m with
+    | zero => simp [Bounds]
+    | succ m ih =>
+      intro q y
+      rw [List.ofFn_succ,Bounds,ih]
+      constructor
+      · rintro ⟨a,b,d⟩
+        constructor
+        · intro i e;rw [show i=0 from Fin.ext e];exact a
+        intro i j h
+        cases j using Fin.cases
+        · simp at h
+        rename_i j
+        cases i using Fin.cases
+        · exact b j (by simpa using h)
+        rename_i i
+        exact d i j (by simpa using h)
+      rintro ⟨a,b⟩
+      exact ⟨a 0 rfl,fun i e => b 0 i.succ (by simp [e]),
+        fun i j e => b i.succ j.succ (by simp [e])⟩
+
+  rw [e]
+  constructor
+  · rintro ⟨⟨_,h⟩,a⟩
+    exact ⟨h,fun i => a _ (List.mem_ofFn.mpr ⟨i,rfl⟩)⟩
+  rintro ⟨f,b⟩
+  refine ⟨⟨fun i _ => Nat.le_of_lt (b i),f⟩,?_⟩
+  intro a h
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp h
+  exact b i
+
+theorem tail_move (h : Data A B u v (List.ofFn x)) (w : Walk FreeEdge x y) :
+    Data A B u v (List.ofFn y) ∧ Walk (G (A++1::B))
+      (glue A.length u v (List.ofFn x)) (glue A.length u v (List.ofFn y)) := by
+  induction w with
+  | refl => exact ⟨h,.refl⟩
+  | @next a b _ e ih =>
+    obtain ⟨f,t⟩ := ih
+    have r := bound_walk (tail_test.mp f.tail).2 (Walk.next .refl e)
+    obtain ⟨_,l,i,j,ne,rfl⟩ := e
+    have s := swapped _ i j ne
+    have d : Data A B u v (List.ofFn (swap a i j)) := by
+      refine ⟨f.pre,f.high,tail_test.mpr ⟨l,r⟩,?_⟩
+      intro k
+      rw [← (s.right u).content k,f.content]
+    exact ⟨d,t.next ⟨pack f,pack d,(.right (.keep _ (s.right _)) _)⟩⟩
+
+theorem align_tail (h : Data A B u v t) (g : Data A B u v t') :
+    Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u v t') := by
+  have l := content_length h.content
+  have r := content_length g.content
+  rw [List.length_append] at l r
+  obtain ⟨x,rfl⟩ := list_word (n:=A.sum-u.length) (u:=t) (by omega)
+  obtain ⟨y,rfl⟩ := list_word (n:=A.sum-u.length) (u:=t') (by omega)
+  obtain ⟨a,b⟩ := tail_test.mp h.tail
+  obtain ⟨d,e⟩ := tail_test.mp g.tail
+  have m : mult x=mult y := by
+    funext i
+    have := (h.content i).trans (g.content i).symm
+    rw [List.count_append,List.count_append,counts,counts] at this
+    omega
+  exact (tail_move h (tail_connected a d b e m)).2
+
+theorem lift_high (h : Data A B u v t) (p : Walk (G B) v v') :
+    Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u v' t) := by
+  induction p with
+  | refl => exact .refl
+  | next _ e ih =>
+    exact ih.next ⟨pack ⟨h.pre,e.1,h.tail,h.content⟩,pack ⟨h.pre,e.2.1,h.tail,h.content⟩,
+      .right (.keep _ ((e.2.2.shifted _).left _)) _⟩
+
+theorem sorted_tail (h : Data A B u v t) :
+    ∃ x : Word t.length, Data A B u v (List.ofFn x) ∧ Tail.down x ∧
+      Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u v (List.ofFn x)) := by
+  obtain ⟨x,g⟩ := list_word (n:=t.length) (u:=t) rfl
+  have f : Data A B u v (List.ofFn x) := by rwa [g]
+  obtain ⟨l,b⟩ := tail_test.mp f.tail
+  obtain ⟨y,p,a⟩ := sort_tail l b
+  obtain ⟨d,r⟩ := tail_move f p
+  rw [g] at r
+  exact ⟨y,d,a,r⟩
+
+theorem Replace.position {a b : Nat} (r : Replace a b u v) :
+    ∃ s t, u=s++a::t ∧ v=s++b::t := by
+  induction r with
+  | head t => exact ⟨[],t,rfl,rfl⟩
+  | keep d _ ih =>
+    obtain ⟨s,t,rfl,rfl⟩ := ih
+    exact ⟨d::s,t,rfl,rfl⟩
+
+theorem interval {a b z q : Nat} {s : Code}
+    (h : Track false k q (s++a::w)) (g : Track false k q (s++b::w))
+    (l : min a b≤z) (r : z≤max a b) : Track false k q (s++z::w) := by
+  induction s generalizing q with
+  | cons x s ih => exact ⟨h.1,h.2.1,ih h.2.2 g.2.2⟩
+  | nil =>
+    cases w with
+    | nil => simp only [List.nil_append,Track,Bool.false_eq_true,false_or] at *;omega
+    | cons v w =>
+      simp only [List.nil_append,Track] at *
+      exact ⟨by omega,by omega,by omega,h.2.2.2⟩
+
+theorem trade_lift {a b : Nat} {s : Code} (d : Data A B (s++a::w) v (List.ofFn x))
+    (g : Track false A.length 0 (s++b::w))
+    (z : Nat × Word n) (p : Walk (Tail.Trade (min a b) (max a b)) (a,x) z) :
+    Data A B (s++z.1::w) v (List.ofFn z.2) ∧
+    Walk (G (A++1::B)) (glue A.length (s++a::w) v (List.ofFn x))
+      (glue A.length (s++z.1::w) v (List.ofFn z.2)) := by
+  induction p with
+  | refl => exact ⟨d,.refl⟩
+  | @next r z _ e ih =>
+    obtain ⟨f,p⟩ := ih
+    obtain ⟨_,down,_,_,l,u,i,ne,eq,h⟩ := e
+    have front := interval d.pre g l u
+    have left : Replace r.1 z.1 (s++r.1::w) (s++z.1::w) := (Replace.head w).right _
+    have right : Replace z.1 r.1 (List.ofFn r.2) (List.ofFn z.2) := by
+      rw [eq,h];exact replace_put _ _ _
+    have diff : r.1≠z.1 := by rw [eq];exact ne
+    have pair := Switch.across diff left right
+    have c : Content A ((s++z.1::w)++List.ofFn z.2) :=
+      fun a => (pair.content a).symm.trans (f.content a)
+    have sub : Track true A.length A.length (List.ofFn z.2) := by
+      apply tail_test.mpr
+      refine ⟨fun j t e => Nat.le_trans (down j t (by omega)) (by omega),?_⟩
+      intro j
+      exact alphabet c _ (List.mem_append.mpr (.inr (List.mem_ofFn.mpr ⟨j,rfl⟩)))
+    have cand : Data A B (s++z.1::w) v (List.ofFn z.2) := ⟨front,d.high,sub,c⟩
+    exact ⟨cand,p.next ⟨pack f,pack cand,Switch.across diff left
+      (.keep _ (right.right _))⟩⟩
+
+theorem lift_step (d : Data A B u v t) (e : D A u u') :
+    ∃ t', Data A B u' v t' ∧
+    Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u' v t') := by
+  rcases e.2.2 with r|⟨a,b,ne,r⟩
+  · have c : Content A (u'++t) := fun k => ((r.left t).content k).symm.trans (d.content k)
+    have f : Data A B u' v t := ⟨e.2.1.1,d.high,d.tail,c⟩
+    exact ⟨t,f,.next .refl ⟨pack d,pack f,r.left _⟩⟩
+  obtain ⟨x,f,down,p⟩ := sorted_tail d
+  have count := r.new_count ne
+  have m := f.content b
+  have b' := e.2.1.2 b
+  rw [List.count_append] at m
+  obtain ⟨i,h⟩ := List.mem_ofFn.mp (List.count_pos_iff.mp
+    (by omega : 0<(List.ofFn x).count b))
+  obtain ⟨s,w,rfl,rfl⟩ := r.position
+  obtain ⟨y,_,g⟩ := Tail.trade_to (lo:=min a b) (hi:=max a b) (a:=a) (w:=b) down
+    (by omega) (by omega) (by omega) (by omega) ⟨i,h⟩
+  obtain ⟨l,k⟩ := trade_lift f e.2.1.1 _ g
+  exact ⟨_,l,p.join k⟩
+
+theorem lift_run (d : Data A B u v t) (p : Walk (D A) u u') :
+    ∃ t', Data A B u' v t' ∧
+    Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u' v t') := by
+  induction p with
+  | refl => exact ⟨t,d,.refl⟩
+  | next _ e ih =>
+    obtain ⟨_,f,r⟩ := ih
+    obtain ⟨_,g,s⟩ := lift_step f e
+    exact ⟨_,g,r.join s⟩
+
+theorem split_iff (d : Data A B u v t) (f : Data A B u' v' t')
+    (b : B≠[]) (pos : Positive B) :
+    Walk (G (A++1::B)) (glue A.length u v t) (glue A.length u' v' t') ↔
+      Walk (D A) u u' ∧ Walk (G B) v v' := by
+  refine ⟨project_both d f b pos,?_⟩
+  rintro ⟨p,q⟩
+  obtain ⟨t1,h,r⟩ := lift_run d p
+  have g : Data A B u' v' t1 := ⟨h.pre,f.high,h.tail,h.content⟩
+  exact r.join ((lift_high h q).join (align_tail g f))
+
+end Rook.Runs
+
+-- Balance
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A B u v t w : Code}
+
+def stock (A u : Code) := (List.range A.length).map (fun i => freq A i-u.count i)
+
+def weight (A u : Code) := tailCount (stock A u)
+
+theorem stock_freq (A u : Code) (i : Nat) :
+    freq (stock A u) i = freq A i-u.count i := by
+  by_cases l : i<A.length
+  · exact freq_of _ l
+  have h := Nat.le_of_not_lt l
+  have r : (stock A u).length≤i := by simpa [stock] using h
+  simp [freq,List.getElem?_eq_none h,List.getElem?_eq_none r]
+
+theorem balance : Data A B u v t ↔
+    Part A u ∧ Global B v ∧ Words true true (stock A u) t := by
+  have eq : (stock A u).length=A.length := by simp [stock]
+  simp only [Words,ite_true,eq]
+  constructor
+  · intro h
+    refine ⟨h.part,h.high,?_,h.tail⟩
+    intro i
+    have := h.content i
+    rw [List.count_append] at this
+    rw [stock_freq];omega
+  rintro ⟨a,b,c,d⟩
+  refine ⟨a.1,b,d,?_⟩
+  intro i
+  have := a.2 i
+  rw [List.count_append,c,stock_freq];omega
+
+theorem tail_pos (A : Code) : 0<tailCount A := by
+  induction A with
+  | nil => exact Nat.zero_lt_one
+  | cons a A ih =>
+    cases A with
+    | nil => exact Nat.zero_lt_one
+    | cons b l =>
+      exact Nat.mul_pos (positive (a:=a+b) (b:=b) (by omega)) ih
+
+theorem high_pos (p : Positive B) : 0<highCount B := by
+  induction B with
+  | nil => exact Nat.zero_lt_one
+  | cons a B ih =>
+    have r := p a (.head _)
+    have s := ih (fun i e => p i (.tail _ e))
+    cases B with
+    | nil => exact Nat.zero_lt_one
+    | cons b l =>
+      exact Nat.mul_pos (positive (a:=a+b-1) (b:=b) (by omega)) s
+
+theorem fill (p : Part A u) (g : Global B v) : ∃ t, Data A B u v t := by
+  obtain ⟨t,h⟩ := (tail_count (stock A u)).exists (tail_pos _)
+  exact ⟨t,balance.mpr ⟨p,g,h⟩⟩
+
+theorem D.endpoints (h : Part A u) (w : Walk (D A) u v) :
+    Part A v ∧ u.length=v.length := by
+  induction w with
+  | refl => exact ⟨h,rfl⟩
+  | next _ e ih => exact ⟨e.2.1,ih.2.trans e.equal⟩
+
+abbrev Block := Code → Prop
+def Components (V : Block) (E : Code → Code → Prop) (C : Block) :=
+  ∃ x, V x ∧ ∀ z, C z ↔ Walk E x z
+
+def Loc (A : Code) := Components (Part A) (D A)
+def Comps (B : Code) := Components (Global B) (G B)
+
+def combine (A B : Code) (C K : Block) (w : Code) :=
+  ∃ u v t, Data A B u v t ∧ C u ∧ K v ∧ glue A.length u v t=w
+
+variable {C K C' K' : Block}
+
+theorem Loc.member (c : Loc A C) (m : C u) : Part A u := by
+  obtain ⟨x,p,r⟩ := c
+  exact (D.endpoints p ((r _).mp m)).1
+
+theorem Comps.member (c : Comps B K) (m : K v) : Global B v := by
+  obtain ⟨x,p,r⟩ := c
+  exact terminal p ((r _).mp m)
+
+theorem combined (b : B≠[]) (pos : Positive B)
+    (d : Data A B u v t) (c : ∀ x, C x ↔ Walk (D A) u x)
+    (k : ∀ y, K y ↔ Walk (G B) v y) (w : Code) :
+    combine A B C K w ↔ Walk (G (A++1::B)) (glue A.length u v t) w := by
+  constructor
+  · rintro ⟨x,y,z,f,i,j,rfl⟩
+    exact (split_iff d f b pos).mpr ⟨(c _).mp i,(k _).mp j⟩
+  intro h
+  obtain ⟨x,y,z,f,rfl⟩ := unpack (terminal (pack d) h)
+  obtain ⟨i,j⟩ := (split_iff d f b pos).mp h
+  exact ⟨_,_,_,f,(c _).mpr i,(k _).mpr j,rfl⟩
+
+theorem components_step (b : B≠[]) (pos : Positive B) (L : Block) :
+    Comps (A++1::B) L ↔
+      ∃ C K, Loc A C ∧ Comps B K ∧ combine A B C K=L := by
+  constructor
+  · rintro ⟨w,p,r⟩
+    obtain ⟨x,y,z,d,rfl⟩ := unpack p
+    refine ⟨Walk (D A) x,Walk (G B) y,⟨x,d.part,fun _ => .rfl⟩,
+      ⟨y,d.high,fun _ => .rfl⟩,funext fun u => propext ?_⟩
+    exact (combined b pos d (fun _ => Iff.rfl) (fun _ => Iff.rfl) u).trans (r u).symm
+  rintro ⟨C,K,⟨x,p,c⟩,⟨y,q,k⟩,rfl⟩
+  obtain ⟨_,d⟩ := fill p q
+  exact ⟨_,pack d,combined b pos d c k⟩
+
+theorem read_pair (c : Loc A C) (k : Comps B K)
+    (e : combine A B C K=combine A B C' K') (i : C u) (j : K v) :
+    C' u ∧ K' v := by
+  obtain ⟨t,d⟩ := fill (c.member i) (k.member j)
+  have h : combine A B C K (glue A.length u v t) := ⟨_,_,_,d,i,j,rfl⟩
+  rw [e] at h
+  obtain ⟨_,_,_,f,q,r,g⟩ := h
+  obtain ⟨rfl,rfl,_⟩ := unique f d g
+  exact ⟨q,r⟩
+
+theorem combine_inj (c : Loc A C) (k : Comps B K) (c' : Loc A C') (k' : Comps B K')
+    (e : combine A B C K=combine A B C' K') : C=C' ∧ K=K' := by
+  have witness {V : Block} {E : Code → Code → Prop} {T : Block} (h : Components V E T) :
+      ∃ u, T u := by
+    obtain ⟨x,_,r⟩ := h
+    exact ⟨x,(r x).mpr .refl⟩
+  obtain ⟨_,i⟩ := witness c
+  obtain ⟨_,j⟩ := witness k
+  obtain ⟨_,a⟩ := witness c'
+  obtain ⟨_,b⟩ := witness k'
+  exact ⟨funext fun _ => propext ⟨fun h => (read_pair c k e h j).1,
+    fun h => (read_pair c' k' e.symm h b).1⟩,
+    funext fun _ => propext ⟨fun h => (read_pair c k e i h).2,
+    fun h => (read_pair c' k' e.symm a h).2⟩⟩
+
+end Rook.Runs
+
+-- Combine
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A B H u v t : Code} {C K : Block} {m n : Nat}
+
+theorem count_step (b : B≠[]) (pos : Positive B) (p : Size (Loc A) m)
+    (q : Size (Comps B) n) : Size (Comps (A++1::B)) (m*n) := by
+  apply ((p.prod q).image (fun z => combine A B z.1 z.2) (by
+    rintro ⟨c,k⟩ ⟨i,j⟩ ⟨c',k'⟩ ⟨a,d⟩ e
+    obtain ⟨rfl,rfl⟩ := combine_inj i j a d e
+    rfl)).congr
+  intro L
+  rw [components_step b pos L]
+  exact ⟨by rintro ⟨⟨C,K⟩,⟨i,j⟩,e⟩;exact ⟨_,_,i,j,e⟩,
+    by rintro ⟨C,K,i,j,e⟩;exact ⟨(C,K),⟨i,j⟩,e⟩⟩
+
+def key (k : Nat) (w : Code) := w.takeWhile (fun i => i<k)
+
+theorem read_key {k : Nat} (h : Under k u) (v t : Code) :
+    key k (glue k u v t)=u := by
+  induction u with
+  | nil => simp [key,glue]
+  | cons a u ih =>
+    have lt := h a (.head _)
+    change key k (a::glue k u v t)=_
+    simp only [key,List.takeWhile_cons,decide_eq_true lt,ite_true]
+    exact congrArg (List.cons a) (ih (fun _ i => h _ (.tail _ i)))
+
+theorem key_size (c : Part A u) (h : C u) (k : Comps B K) (q : Size K n) :
+    Size (fun w => combine A B C K w ∧ key A.length w=u) (n*weight A u) := by
+  apply ((q.prod (tail_count (stock A u))).image
+    (fun z => glue A.length u z.1 z.2) (by
+      rintro ⟨v,t⟩ ⟨a,b⟩ ⟨v',t'⟩ ⟨a',b'⟩ e
+      obtain ⟨_,rfl,rfl⟩ := unique (balance.mpr ⟨c,k.member a,b⟩)
+        (balance.mpr ⟨c,k.member a',b'⟩) e
+      rfl)).congr
+  intro w
+  constructor
+  · rintro ⟨⟨v,t⟩,⟨i,j⟩,rfl⟩
+    exact ⟨⟨u,v,t,balance.mpr ⟨c,k.member i,j⟩,h,i,rfl⟩,read_key (restricted c.1) _ _⟩
+  rintro ⟨⟨x,v,t,d,_,j,rfl⟩,e⟩
+  rw [read_key (restricted d.pre)] at e
+  subst x
+  exact ⟨(v,t),⟨j,(balance.mp d).2.2⟩,rfl⟩
+
+theorem order_step (c : Loc A C) (k : Comps B K) (p : Total C (weight A) m)
+    (q : Size K n) : Size (combine A B C K) (m*n) := by
+  obtain ⟨l,⟨nd,mem⟩,rfl⟩ := p
+  have g := by_key (combine A B C K) (key A.length) (fun u => n*weight A u) l nd
+    (fun u i => key_size (c.member ((mem _).mp i)) ((mem _).mp i) k q)
+  rw [map_mul (f:=weight A) l n (fun _ _ => rfl),Nat.mul_comm] at g
+  apply g.congr
+  intro w
+  refine ⟨And.left,fun h => ⟨h,(mem _).mpr ?_⟩⟩
+  obtain ⟨x,v,t,d,i,_,rfl⟩ := h
+  rwa [read_key (restricted d.pre)]
+
+theorem high_component (h : Upper H) (K : Block) : Comps H K ↔ K=Global H := by
+  constructor
+  · rintro ⟨x,v,r⟩
+    exact funext fun z => propext ((r z).trans ⟨terminal v,upper_connected h v⟩)
+  rintro rfl
+  obtain ⟨x,v⟩ := (high_count H h.1).exists (high_pos h.1)
+  exact ⟨x,v,fun _ => ⟨upper_connected h v,terminal v⟩⟩
+
+theorem empty_iff (u : Code) : Part [] u ↔ u=[] := by
+  cases u <;> simp [Part,Track]
+
+theorem empty_component (C : Block) : Loc [] C ↔ C=Part [] := by
+  constructor
+  · intro h
+    obtain ⟨x,p,r⟩ := h
+    rw [empty_iff] at p
+    subst x
+    refine funext fun z => propext ((r z).trans ⟨fun w => (D.endpoints
+      ((empty_iff _).mpr rfl) w).1,fun a => ?_⟩)
+    rw [(empty_iff _).mp a]
+    exact .refl
+  rintro rfl
+  have e := (empty_iff []).mpr rfl
+  exact ⟨[],e,fun z => ⟨fun a => by rw [(empty_iff _).mp a];exact .refl,
+    fun w => (D.endpoints e w).1⟩⟩
+
+theorem empty_factors : Size (Loc []) 1 ∧ Total (Part []) (weight []) 1 :=
+  ⟨(singleton (Part [])).congr (fun C => (empty_component C).symm),
+    ⟨[[]],⟨by simp,fun u => by simp [empty_iff]⟩,rfl⟩⟩
+
+end Rook.Runs
+
+-- Plans
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A B H : Code} {L : List Code}
+
+def Thick (A : Code) := ∀ i ∈ A, 2≤i
+
+inductive Plan : Code → List Code → Code → Prop where
+  | high {H : Code} (h : Upper H) : Plan H [] H
+  | cut {B H : Code} {L : List Code} (A : Code) (a : Thick A) (p : Plan B L H) : Plan (A++1::B) (A::L) H
+
+theorem Plan.valid (p : Plan B L H) : Positive B ∧ B≠[] := by
+  induction p with
+  | high h => exact ⟨h.1,h.2.1⟩
+  | cut A a p ih =>
+    refine ⟨?_,by simp⟩
+    intro i e
+    rcases List.mem_append.mp e with r|r
+    · exact Nat.le_trans (by decide : 1≤2) (a i r)
+    rcases List.mem_cons.mp r with rfl|s
+    · exact Nat.le_refl _
+    exact ih.1 i s
+
+theorem exists_plan (pos : Positive B) (b : B≠[]) : ∃ L H, Plan B L H := by
+  induction B with
+  | nil => contradiction
+  | cons a B ih =>
+    have pa := pos a (.head _)
+    by_cases z : B=[]
+    · subst B
+      exact ⟨_,_,.high ⟨pos,b,by simp⟩⟩
+    obtain ⟨L,H,p⟩ := ih (fun i e => pos i (.tail _ e)) z
+    by_cases e : a=1
+    · subst a
+      exact ⟨_,_,.cut [] (by simp [Thick]) p⟩
+    cases p with
+    | high h =>
+      refine ⟨_,_,.high ⟨pos,b,?_⟩⟩
+      intro i l
+      cases i with
+      | zero => simpa [freq] using (by omega : 2≤a)
+      | succ i => exact h.2.2 i (by simp at l;omega)
+    | cut A g p =>
+      refine ⟨_,_,.cut (a::A) ?_ p⟩
+      intro i m
+      rcases List.mem_cons.mp m with rfl|r
+      · omega
+      exact g i r
+
+def assemble : List Code → Code → Code
+  | [],H => H
+  | A::L,H => A++1::assemble L H
+
+theorem Plan.eq (p : Plan B L H) : assemble L H=B := by
+  induction p with
+  | high => rfl
+  | cut A _ _ ih => simp only [assemble,ih]
+
+def Tuple : List Code → List Block → Prop
+  | [],[] => True
+  | A::L,C::T => Loc A C ∧ Tuple L T
+  | _,_ => False
+
+def realize : List Code → Code → List Block → Block
+  | [],H,_ => Global H
+  | A::L,H,C::T => combine A (assemble L H) C (realize L H T)
+  | _::_,_,[] => fun _ => False
+
+variable {T S : List Block}
+
+theorem realize_valid (p : Plan B L H) (h : Tuple L T) :
+    Comps B (realize L H T) := by
+  induction p generalizing T with
+  | high g => exact (high_component g _).mpr rfl
+  | cut A a p ih =>
+    cases T with
+    | nil => contradiction
+    | cons C T =>
+      rw [realize,p.eq]
+      exact (components_step p.valid.2 p.valid.1 _).mpr ⟨_,_,h.1,ih h.2,rfl⟩
+
+theorem tuple_unique (p : Plan B L H) (h : Tuple L T) (k : Tuple L S)
+    (e : realize L H T=realize L H S) : T=S := by
+  induction p generalizing T S with
+  | high =>
+    cases T <;> cases S <;> first | contradiction | rfl
+  | cut A a p ih =>
+    cases T with
+    | nil => contradiction
+    | cons C T =>
+      cases S with
+      | nil => contradiction
+      | cons K S =>
+        rw [realize,realize,p.eq] at e
+        obtain ⟨rfl,g⟩ := combine_inj h.1 (realize_valid p h.2) k.1 (realize_valid p k.2) e
+        rw [ih h.2 k.2 g]
+
+theorem factor (p : Plan B L H) (K : Block) :
+    Comps B K ↔ ∃ T, Tuple L T ∧ realize L H T=K ∧
+      ∀ S, Tuple L S → realize L H S=K → S=T := by
+  refine ⟨fun h => ?_,by rintro ⟨T,t,rfl,_⟩;exact realize_valid p t⟩
+  suffices ∃ T, Tuple L T ∧ realize L H T=K by
+    obtain ⟨T,t,rfl⟩ := this
+    exact ⟨T,t,rfl,fun _ s => tuple_unique p s t⟩
+  induction p generalizing K with
+  | high g => exact ⟨[],True.intro,((high_component g K).mp h).symm⟩
+  | cut A a p ih =>
+    obtain ⟨C,Q,c,q,rfl⟩ := (components_step p.valid.2 p.valid.1 _).mp h
+    obtain ⟨T,t,rfl⟩ := ih Q q
+    exact ⟨C::T,⟨c,t⟩,by rw [realize,p.eq]⟩
+
+def Counts : List Code → List Nat → Prop
+  | [],[] => True
+  | A::L,n::ns => Size (Loc A) n ∧ Counts L ns
+  | _,_ => False
+
+def Weights : List Code → List Block → List Nat → Prop
+  | [],[],[] => True
+  | A::L,C::T,m::ms => Total C (weight A) m ∧ Weights L T ms
+  | _,_,_ => False
+
+theorem component_count (p : Plan B L H) {ns : Code} (n : Counts L ns) :
+    Size (Comps B) ns.prod := by
+  induction p generalizing ns with
+  | high h =>
+    cases ns with
+    | nil => exact (singleton (Global _)).congr (fun K => (high_component h K).symm)
+    | cons => contradiction
+  | cut A a p ih =>
+    cases ns with
+    | nil => contradiction
+    | cons m ns => exact count_step p.valid.2 p.valid.1 n.1 (ih n.2)
+
+theorem component_order (p : Plan B L H) (h : Tuple L T) {ms : Code}
+    (w : Weights L T ms) :
+    Size (realize L H T) (ms.prod * highCount H) := by
+  induction p generalizing T ms with
+  | high g =>
+    cases ms with
+    | nil => rw [List.prod_nil,Nat.one_mul];exact high_count _ g.1
+    | cons => cases T <;> contradiction
+  | cut A a p ih =>
+    cases T with
+    | nil => contradiction
+    | cons C T =>
+      cases ms with
+      | nil => contradiction
+      | cons m ms =>
+        rw [List.prod_cons,Nat.mul_assoc,realize,p.eq]
+        exact order_step h.1 (realize_valid p h.2) w.1 (ih h.2 w.2)
+
+theorem Part.bound {u : Code} (h : Part A u) : u.length ≤ A.sum := by
+  obtain ⟨t,d⟩ := fill h (B:=[]) (v:=[]) (by simp [Global,Words,content_nil,Track])
+  have := content_length d.content
+  rw [List.length_append] at this;omega
+
+theorem loc_finite (A : Code) : ∃ n, Size (Loc A) n := by
+  let l := (Tiles.candidates A.sum A.length).map (Walk (D A))
+  obtain ⟨r,d,g⟩ := sublist (Loc A) l
+  refine ⟨_,r,⟨d,fun C => (g C).trans ⟨And.right,fun c => ⟨?_,c⟩⟩⟩,rfl⟩
+  obtain ⟨x,h,f⟩ := c
+  exact List.mem_map.mpr ⟨x,Tiles.candidates_mem h.bound (restricted h.1),
+    funext fun u => propext (f u).symm⟩
+
+theorem counts_exist (L : List Code) : ∃ ns, Counts L ns := by
+  induction L with
+  | nil => exact ⟨[],True.intro⟩
+  | cons A L ih =>
+    obtain ⟨n,a⟩ := loc_finite A
+    obtain ⟨ns,b⟩ := ih
+    exact ⟨n::ns,a,b⟩
+
+theorem weights_exist (h : Tuple L T) : ∃ ms, Weights L T ms := by
+  induction L generalizing T with
+  | nil =>
+    cases T with
+    | nil => exact ⟨[],True.intro⟩
+    | cons => contradiction
+  | cons A L ih =>
+    cases T with
+    | nil => contradiction
+    | cons C T =>
+      obtain ⟨ms,q⟩ := ih h.2
+      obtain ⟨r,d,g⟩ := sublist C (Tiles.candidates A.sum A.length)
+      refine ⟨(r.map (weight A)).sum::ms,⟨r,⟨d,?_⟩,rfl⟩,q⟩
+      intro u
+      exact (g u).trans ⟨And.right,fun c => ⟨Tiles.candidates_mem
+        (Loc.member h.1 c).bound (restricted (Loc.member h.1 c).1),c⟩⟩
+
+end Rook.Runs
