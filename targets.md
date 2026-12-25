@@ -111,3 +111,18 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | §3, Thm 4.1–2 | Rook.Local.gives_exists |
 | §3, Thm 4.1–2 | Rook.Local.label_iff |
 | §3, Thm 4.1–2 | Rook.Local.label_count |
+| Thm 4.3 | Rook.Local.has_shape |
+| Thm 4.3 | Rook.Local.dichotomy |
+| Thm 4.3 | Rook.Local.represent |
+| Thm 4.3 | Rook.Local.pattern_ok |
+| Thm 4.3 | Rook.Local.persistent |
+| Thm 4.3 | Rook.Local.joint_walk |
+| Thm 4.3 | Rook.Local.joint_escape |
+| Thm 4.3 | Rook.Local.joint_iff |
+| Thm 4.3 | Rook.Local.pair_unique |
+| Thm 4.3 | Rook.Local.extra_iff |
+| Thm 4.3 | Rook.Local.extra_count |
+| Thm 4.3 | Rook.Local.joint_size |
+| Section 3 | Rook.Local.window_count |
+| Section 3 | Rook.Local.joint_unit |
+| Section 3 | Rook.Local.joint_weight |

@@ -106,7 +106,22 @@
     "Rook.Local.sorted_exists",
     "Rook.Local.gives_exists",
     "Rook.Local.label_iff",
-    "Rook.Local.label_count"
+    "Rook.Local.label_count",
+    "Rook.Local.has_shape",
+    "Rook.Local.dichotomy",
+    "Rook.Local.represent",
+    "Rook.Local.pattern_ok",
+    "Rook.Local.persistent",
+    "Rook.Local.joint_walk",
+    "Rook.Local.joint_escape",
+    "Rook.Local.joint_iff",
+    "Rook.Local.pair_unique",
+    "Rook.Local.extra_iff",
+    "Rook.Local.extra_count",
+    "Rook.Local.joint_size",
+    "Rook.Local.window_count",
+    "Rook.Local.joint_unit",
+    "Rook.Local.joint_weight"
   ],
   "permitted_axioms": [
     "propext",
