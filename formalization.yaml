@@ -556,3 +556,7 @@ alignment:
       lean: Rook.Tiles.unequal_five
       module: Solution
       status: proved
+    - source: "Section 2 (bit bound supporting the polynomial-time claim)"
+      lean: Rook.Runs.component_bits
+      module: Solution
+      status: proved

@@ -9514,3 +9514,34 @@ theorem unequal_five :
     decide +kernel
 
 end Rook.Tiles
+
+namespace Rook.Runs
+open Rook.Insert Finite
+
+theorem component_bits {B H ms : Code} {L : List Code} {T : List Block}
+    (p : Plan B L H) (h : Tuple L T) (w : Weights L T ms) :
+    ms.prod * highCount H ≤ fact B.sum ∧
+    ms.prod * highCount H < 2 ^ (B.sum * B.sum + 1) := by
+  have sub : ms.prod * highCount H ≤ layouts B := by
+    obtain ⟨l,⟨nd,mem⟩,eq⟩ := component_order p h w
+    obtain ⟨r,⟨_,allr⟩,er⟩ := arrangements B
+    have d : l ⊆ r := by
+      intro z hz
+      exact (allr z).mpr ((realize_valid p h).member ((mem z).mp hz)).1
+    rw [←eq,←er]
+    exact nd.length_le_of_subset d
+  have u := Nat.le_trans sub (Nat.le_mul_of_pos_right (layouts B) (prod_pos B))
+  rw [multinomial] at u
+  refine ⟨u,Nat.lt_of_le_of_lt u ?_⟩
+  have v : fact B.sum ≤ B.sum ^ B.sum := by
+    simpa [fact] using ratio 0 B.sum B.sum (by omega)
+  have b (n : Nat) : n < 2^n := by
+    induction n with
+    | zero => decide
+    | succ n ih => rw [Nat.pow_succ]; omega
+  apply Nat.lt_of_le_of_lt (Nat.le_trans v (Nat.pow_le_pow_left (Nat.le_of_lt (b B.sum)) B.sum))
+  rw [←Nat.pow_mul,Nat.pow_succ]
+  have := b (B.sum * B.sum)
+  omega
+
+end Rook.Runs

@@ -125,7 +125,8 @@
     "Rook.Trace.project_list",
     "Rook.Trace.lift_list",
     "Rook.Trace.exact_route",
-    "Rook.Tiles.unequal_five"
+    "Rook.Tiles.unequal_five",
+    "Rook.Runs.component_bits"
   ],
   "permitted_axioms": [
     "propext",

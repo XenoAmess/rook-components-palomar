@@ -130,3 +130,4 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | Theorem 12 | Rook.Trace.lift_list |
 | Theorem 12 | Rook.Trace.exact_route |
 | Theorem 8 (width-five specialization) | Rook.Tiles.unequal_five |
+| Section 2 (bit bound supporting the polynomial-time claim) | Rook.Runs.component_bits |

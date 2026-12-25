@@ -990,3 +990,8 @@ open Finite
 def localWeight (d : Nat) (u : Code) := tailWeight 0 (residual 0 d u)
 theorem unequal_five : Total (fun u => Double 0 5 u ∧ scan 0 u=[3,1,1]) (localWeight 5) 2 ∧ Total (fun u => Double 0 5 u ∧ scan 0 u=[1,3,1]) (localWeight 5) 1 ∧ scan 0 [0,0,1,1,2,2,3,3,4,4]=[1,1,1,1,1] := by sorry
 end Rook.Tiles
+
+namespace Rook.Runs
+open Rook.Insert Finite
+theorem component_bits {B H ms : Code} {L : List Code} {T : List Block} (p : Plan B L H) (h : Tuple L T) (w : Weights L T ms) : ms.prod * highCount H ≤ fact B.sum ∧ ms.prod * highCount H < 2 ^ (B.sum * B.sum + 1) := by sorry
+end Rook.Runs

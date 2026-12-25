@@ -20,6 +20,11 @@ The earlier statement Rook.lift alone only records reachability.
 Rook.Tiles.unequal_five checks two weights in the full doubled run of
 width five by specializing the preprint's formula in Theorem 8.
 
+The last paragraph of Section 2 gives a polynomial bound for bounded
+run mass. Rook.Runs.component_bits bounds the product in equation (5)
+by n! and strictly below 2^(n*n+1). This bounds the binary storage of
+the answer, independently of the enumeration cost Rook.Runs.job_bound.
+
 See [the statement index](targets.md) and Challenge.lean for exact scope.
 Run factorization includes the tuple bijection, component counts
 and component orders. Consecutive singletons give trivial factors.
