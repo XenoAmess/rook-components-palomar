@@ -6,4 +6,7 @@ defaultTargets = ["Challenge", "Solution"]
 name = "Challenge"
 
 [[lean_lib]]
+name = "Foundation"
+
+[[lean_lib]]
 name = "Solution"
