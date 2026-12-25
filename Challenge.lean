@@ -706,3 +706,144 @@ theorem adjacent :
     (list7.zip [false,true]).all (fun z => z.1.all (fun u => joint u == z.2)) = true ∧
     Local 7 [2,2,2,2] [0,1,2,0,1,2,3] [0,1,2,3,1,2,3] := by sorry
 end Rook.Census
+
+-- Sorted
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat}
+def Increasing (x : Word n) := ∀ i j, i.val ≤ j.val → x i ≤ x j
+def CanLower (x : Word n) (c : Nat → Nat) (i : Fin n) :=
+  0 < x i ∧ mult x (x i-1) < c (x i-1) ∧ ∀ j, j.val < i.val → x j < x i
+def Stable (x : Word n) (c : Nat → Nat) :=
+  ∀ i j : Fin n, j.val=i.val+1 → CanLower x c i → x i ≠ x j
+theorem ordered_connected (cap : ∀ i, i ≤ M → 2 ≤ c i) (v : Vertex M c x)
+    (s : Increasing x) (w : Vertex M c y) (t : Increasing y) :
+    Walk (Step M c) x y := by sorry
+end Rook.Local
+
+-- Fill
+namespace Rook.Local
+open Short Finite
+variable {n M k : Nat} {x y : Word n} {c : Nat → Nat}
+def Jam (x : Word n) (k : Nat) :=
+  (∃ p q, p.val < q.val ∧ x p = k ∧ x q = k ∧ ∀ t, x t=k → t=p ∨ t=q) ∧
+  ∃ a b, b.val=a.val+1 ∧ x b<k ∧ k<x a
+theorem shift (v : Vertex M c x) (small : M≤3) (h : Jam x k) (room : 3 ≤ c k) :
+    ∃ y, Vertex M c y ∧ Step M c x y ∧ ¬Jam y k ∧
+      ∀ j, 0<j → j<M → j≠k → (Jam y j ↔ Jam x j) := by sorry
+def Unblocked (x : Word n) (c : Nat → Nat) := ∀ i, Jam x i → 3 ≤ c i
+theorem sortable (v : Vertex M c x) (small : M≤3) (u : Unblocked x c) :
+    ∃ y, Vertex M c y ∧ Walk (Step M c) x y ∧ Increasing y := by sorry
+theorem no_twos (cap : ∀ i, i≤M → 2≤c i) (small : M≤3)
+    (big : ∀ i, 0<i → i<M → 3≤c i) (v : Vertex M c x) (w : Vertex M c y) :
+    Walk (Step M c) x y := by sorry
+end Rook.Local
+
+-- High
+namespace Rook.Local
+open Short Finite Barrier
+variable {n M : Nat} {x y z : Word n} {c : Nat → Nat} {i j : Fin n}
+def Parallel (x y : Word n) :=
+  ∀ i, x i = y i ∨ (2 ≤ x i ∧ 2 ≤ y i)
+theorem parallel_walk (v : Vertex M c x) (w : Vertex M c y)
+    (sm : M≤3) (p : Parallel x y) : Walk (Step M c) x y := by sorry
+variable {k : Nat} {p q : Fin n}
+end Rook.Local
+
+-- Pins
+namespace Rook.Local
+open Short Finite Barrier
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
+structure One (M : Nat) (c : Nat → Nat) : Prop where
+  low : 2 ≤ M
+  high : M ≤ 3
+  cap : ∀ i, i ≤ M → 2 ≤ c i
+  two : c 1 = 2
+  rich : M = 3 → 3 ≤ c 2
+def budget (M : Nat) (c : Nat → Nat) := if M=2 then c 2 else c 2+c 3
+def suffix (q : Fin n) := n-(q.val+1)
+def Fixed (M : Nat) (c : Nat → Nat) (p q : Fin n) :=
+  p.val<q.val ∧ p.val + 2 + budget M c < n ∧ suffix q + 2 + c 0 < n
+def Pair (x : Word n) (p q : Fin n) := p.val<q.val ∧ x p=1 ∧ x q=1
+def Mark (M : Nat) (c : Nat → Nat) (x : Word n) (p q : Fin n) :=
+  Fixed M c p q ∧ Pair x p q
+noncomputable def high (x : Word n) := tally (fun i => 1<x i)
+theorem preserve (o : One M c) (w : Walk (Step M c) x y)
+    (m : Mark M c x p q) : Mark M c y p q := by sorry
+theorem equal_walk (o : One M c) (v : Vertex M c x) (w : Vertex M c y)
+    (a : Pair x p q) (b : Pair y p q) (e : mult x 0=mult y 0) : Walk (Step M c) x y := by sorry
+end Rook.Local
+
+-- One
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
+def WithPair (M : Nat) (c : Nat → Nat) (x : Word n) (p q : Fin n) (y : Word n) :=
+  Vertex M c y ∧ Walk (Step M c) x y ∧ Pair y p q
+theorem escape (o : One M c) (v : Vertex M c x) (empty : ∀ p q, ¬Mark M c x p q) :
+    ∃ z, Vertex M c z ∧ Walk (Step M c) x z ∧ Unblocked z c := by sorry
+theorem one_iff (o : One M c) (v : Vertex M c x) (w : Vertex M c y) :
+    Walk (Step M c) x y ↔ ∀ p q, Mark M c x p q ↔ Mark M c y p q := by sorry
+end Rook.Local
+
+-- Frame
+namespace Rook.Local
+open Short Finite
+variable {n M a b t : Nat} {x : Word n} {c : Nat → Nat} {p q : Fin n}
+def mask (p q : Fin n) (t : Nat) : Word n := fun i =>
+  if i.val<p.val ∨ t≤i.val ∧ i.val<q.val then 0
+  else if i=p ∨ i=q then 1 else 2
+structure Frame (p q : Fin n) (t : Nat) : Prop where
+  start : 0<p.val
+  left : p.val+1<t
+  right : t<q.val
+  last : q.val+1<n
+def Exceptional (M : Nat) (c : Nat → Nat) (n : Nat) (z : Nat × Nat) :=
+  ∃ (x : Word n) (p q : Fin n), Vertex M c x ∧ Mark M c x p q ∧
+    p.val=z.1 ∧ suffix q=z.2
+theorem exceptional_iff (o : One M c) {h : Nat}
+    (total : n+h=c 0+2+budget M c) (z : Nat × Nat) :
+    Exceptional M c n z ↔
+      (1≤z.1 ∧ z.1+h<c 0) ∧ (M-1≤z.2 ∧ z.2+h<budget M c) := by sorry
+theorem exceptional_count (o : One M c) {h : Nat} (total : n+h=c 0+2+budget M c) :
+    Size (Exceptional M c n) ((c 0-1-h)*(budget M c-(M-1)-h)) := by sorry
+end Rook.Local
+
+-- Reflection
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat}
+def reflect (M : Nat) (x : Word n) : Word n := fun i => M-x i.rev
+def mirror (M : Nat) (c : Nat → Nat) := fun i => if i≤M then c (M-i) else c i
+theorem reflection_iff (v : Vertex M c x) (w : Vertex M c y) :
+    Walk (Step M c) x y ↔ Walk (Step M (mirror M c)) (reflect M x) (reflect M y) := by sorry
+theorem reflected_one (v : Vertex M c x) (w : Vertex M c y) (o : One M (mirror M c)) :
+    Walk (Step M c) x y ↔
+      ∀ p q, Mark M (mirror M c) (reflect M x) p q ↔
+        Mark M (mirror M c) (reflect M y) p q := by sorry
+end Rook.Local
+
+-- Exist
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x : Word n} {c : Nat → Nat}
+def total (c : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | i+1 => total c i + c i
+def Cuts (n M : Nat) (c f : Nat → Nat) :=
+  f 0=0 ∧ f (M+1)=n ∧ ∀ i, i≤M → f i < f (i+1) ∧ f (i+1) ≤ f i+c i
+theorem sorted_exists (cap : ∀ i, i≤M → 1≤c i) (lo : M+1≤n) (hi : n≤total c (M+1)) :
+    ∃ x : Word n, Vertex M c x ∧ Increasing x := by sorry
+def Gives (M : Nat) (c : Nat → Nat) (x : Word n) : Option (Nat × Nat) → Prop
+  | none => ∀ p q, ¬ Mark M c x p q
+  | some z => ∃ p q, Mark M c x p q ∧ p.val=z.1 ∧ suffix q=z.2
+theorem gives_exists (M : Nat) (c : Nat → Nat) (x : Word n) :
+    ∃ a, Gives M c x a := by sorry
+theorem label_iff {y : Word n} (o : One M c) (v : Vertex M c x) (w : Vertex M c y)
+    {a b : Option (Nat × Nat)} (u : Gives M c x a) (g : Gives M c y b) :
+    Walk (Step M c) x y ↔ a=b := by sorry
+theorem label_count (o : One M c) {h : Nat} (lo : M+1≤n)
+    (eq : n+h=c 0+2+budget M c) :
+    Size (fun a => ∃ x : Word n, Vertex M c x ∧ Gives M c x a)
+      (1+(c 0-1-h)*(budget M c-(M-1)-h)) := by sorry
+end Rook.Local

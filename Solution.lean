@@ -4043,3 +4043,1363 @@ theorem adjacent :
   exact .keep _ (.keep _ (.keep _ (.change (by decide) _)))
 
 end Rook.Census
+
+-- Sorted
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat}
+
+def Increasing (x : Word n) := ∀ i j, i.val ≤ j.val → x i ≤ x j
+
+def CanLower (x : Word n) (c : Nat → Nat) (i : Fin n) :=
+  0 < x i ∧ mult x (x i-1) < c (x i-1) ∧ ∀ j, j.val < i.val → x j < x i
+
+def Stable (x : Word n) (c : Nat → Nat) :=
+  ∀ i j : Fin n, j.val=i.val+1 → CanLower x c i → x i ≠ x j
+
+theorem change_at (v : Vertex M c x) (i : Fin n) (a : Nat)
+    (fit : mult x a < c a) (pos : 0 < i.val) (last : i.val+1 < n) (b : a ≤ M)
+    (before : ∀ j, i.val=j.val+1 → a ≤ x j+1)
+    (after : ∀ j, j.val=i.val+1 → x j ≤ a+1) :
+    Vertex M c (Tail.put x i a) := by
+  have eq : ∀ j, j ≠ i → Tail.put x i a j = x j := fun j h => by simp [Tail.put,h]
+  refine ⟨v.nonempty,⟨⟨?_,?_⟩,?_,?_⟩,?_⟩
+  · intro j e
+    rw [eq j (by omega),v.slice.legal.1 _ e]
+  · intro j k e
+    by_cases p : j=i
+    · subst j
+      rw [eq k (by omega)]
+      simpa [Tail.put] using after k e
+    rw [eq j p]
+    by_cases q : k=i
+    · subst k;simpa [Tail.put] using before j e
+    rw [eq k q]
+    exact v.slice.legal.2 _ _ e
+  · intro j
+    by_cases p : j=i
+    · simp [p,Tail.put,b]
+    rw [eq _ p]; exact v.slice.bound _
+  · intro j h
+    rw [eq _ (by omega),v.slice.last _ h]
+  intro k l
+  by_cases ka : k=a
+  · subst k
+    by_cases h : x i=a
+    · have p : Tail.put x i a=x := by
+        funext j
+        by_cases j' : j=i <;> simp [Tail.put,j',h]
+      rw [p];omega
+    have e := tally_insert i (fun j => x j=a) h
+    have g : mult (Tail.put x i a) a ≤ 1+mult x a := by
+      unfold mult
+      rw [←e]
+      apply tally_mono
+      intro j hj
+      by_cases f : j=i
+      · exact .inl f
+      exact .inr ((eq j f).symm.trans hj)
+    omega
+  apply Nat.le_trans _ (v.fits k l)
+  apply tally_mono
+  intro j h
+  by_cases f : j=i
+  · subst j; simp [Tail.put,Ne.symm ka] at h
+  exact (eq j f).symm.trans h
+
+theorem stabilize (v : Vertex M c x) (s : Increasing x) :
+    ∃ y, Vertex M c y ∧ Walk (Step M c) x y ∧ Increasing y ∧ Stable y c := by
+  let P := fun y => Vertex M c y ∧ Walk (Step M c) x y ∧ Increasing y
+  obtain ⟨y,⟨w,r,t⟩,least⟩ := lex_least P x ⟨v,.refl,s⟩ n (by omega)
+  refine ⟨y,w,r,t,?_⟩
+  intro i j e h f
+  obtain ⟨pos,b,lower⟩ := h
+  let z := Tail.put y i (y i-1)
+  have ne : y ≠ z := by
+    intro eq
+    have g := congrFun eq i
+    simp [z,Tail.put] at g
+    omega
+  have vi : i.val ≠ 0 := fun a => by have := w.slice.legal.1 i a;omega
+  have wz : Vertex M c z := change_at w i _ b (by omega) (by omega)
+    (by have := w.slice.bound i;omega)
+    (fun k g => by have := w.slice.legal.2 k i g;omega)
+    (fun k g => by have : k=j := by omega
+                   subst k;omega)
+  have tz : Increasing z := by
+    intro a b l
+    simp only [z,Tail.put]
+    by_cases ea : a=i
+    · subst a
+      have := t i b l
+      by_cases eb : b=i <;> simp only [eb,ite_true,ite_false] <;> omega
+    by_cases eb : b=i
+    · subst b
+      have := lower a (by omega)
+      simp only [ea,ite_true,ite_false]
+      omega
+    simpa only [ea,eb,ite_false] using t a b l
+  have pz : P z := ⟨wz,r.next ⟨w,wz,ne,.inr ⟨i,fun k h => by simp [z,Tail.put,h]⟩⟩,tz⟩
+  have g := least i i.isLt z pz (fun k hk => by simp [z,Tail.put,show k≠i by omega])
+  simp [z,Tail.put] at g
+  omega
+
+theorem forced (cap : ∀ i, i ≤ M → 2 ≤ c i) (v : Vertex M c x) (s : Increasing x)
+    (stable : Stable x c) (w : Vertex M c y) (i : Fin n) (h : CanLower x c i)
+    (bad : y i < x i) : False := by
+  generalize e : n-i.val = m
+  induction m using Nat.strongRecOn generalizing i with
+  | ind m ih =>
+    have b := v.slice.bound i
+    have l : i.val+1 < n := by
+      apply Nat.lt_of_le_of_ne (by omega)
+      intro t
+      have := w.slice.last i t
+      omega
+    let j : Fin n := ⟨i.val+1,l⟩
+    have ij : j.val=i.val+1 := rfl
+    have inc := s i j (by omega)
+    have ne := stable i j ij h
+    have xx : x j = x i + 1 := by have := v.slice.legal.2 _ _ ij;omega
+    apply ih (n-j.val) (by omega) j _ (by have := w.slice.legal.2 _ _ ij;omega) rfl
+    refine ⟨by omega,?_,fun k hk => by have := s k i (by omega);omega⟩
+    rw [xx,Nat.add_sub_cancel]
+    have rem : mult x (x i) ≤ 1 := by
+      rw [←show tally (fun k => k=i)=1 from (tally_size _).unique (singleton i)]
+      apply tally_mono
+      intro k hk
+      by_cases le : k.val < i.val
+      · have := h.2.2 k le;omega
+      by_cases gt : i.val < k.val
+      · have := s j k (by omega);omega
+      omega
+    have := cap _ b
+    omega
+
+theorem unique_first (cap : ∀ i, i ≤ M → 2 ≤ c i) (v : Vertex M c x) (s : Increasing x)
+    (stable : Stable x c) (w : Vertex M c y) (t : Increasing y) (i : Fin n)
+    (e : ∀ j, j.val < i.val → x j=y j) (bad : y i < x i) : False := by
+  have l : 0<i.val := by
+    by_cases g : i.val=0
+    · have := v.slice.legal.1 i g;omega
+    omega
+  let j : Fin n := ⟨i.val-1,by omega⟩
+  have ij : i.val = j.val+1 := by simp [j];omega
+  have := t j i (by omega)
+  have := e j (by omega)
+  have := v.slice.legal.2 j i ij
+  have g : x i - 1 = y i := by omega
+  apply forced cap v s stable w i _ bad
+  refine ⟨by omega,?_,fun k h => by have := e k h;have := t k i (by omega);omega⟩
+  rw [g]
+  have more : 1 + mult x (y i) ≤ mult y (y i) := by
+    unfold mult
+    rw [←tally_insert i (fun k => x k = y i) (by omega)]
+    apply tally_mono
+    rintro k (rfl|h)
+    · rfl
+    by_cases earlier : k.val < i.val
+    · exact (e k earlier).symm.trans h
+    have := s i k (by omega)
+    omega
+  have := w.fits _ (w.slice.bound i)
+  omega
+
+theorem ordered_connected (cap : ∀ i, i ≤ M → 2 ≤ c i) (v : Vertex M c x)
+    (s : Increasing x) (w : Vertex M c y) (t : Increasing y) :
+    Walk (Step M c) x y := by
+  obtain ⟨a,va,pa,ia,sa⟩ := stabilize v s
+  obtain ⟨b,vb,pb,ib,sb⟩ := stabilize w t
+  have eq : a=b := by
+    apply Classical.byContradiction
+    intro ne
+    have diff : ∃ i, a i ≠ b i := by
+      apply Classical.byContradiction
+      intro h
+      exact ne (funext (fun i => Classical.byContradiction (fun e => h ⟨i,e⟩)))
+    obtain ⟨i,h⟩ := diff
+    obtain ⟨k,hk,m⟩ := Tail.extreme (fun j => a j ≠ b j) Fin.val i h
+    have e : ∀ j, j.val < k.val → a j=b j := by
+      intro j l
+      exact Classical.byContradiction (fun u => (Nat.not_le_of_gt l) (m j u))
+    rcases Nat.lt_or_gt_of_ne hk with l|l
+    · exact unique_first cap vb ib sb va ia k (fun j p => (e j p).symm) l
+    exact unique_first cap va ia sa vb ib k e l
+  subst b
+  exact pa.join (rev pb)
+
+end Rook.Local
+
+-- Fill
+namespace Rook.Local
+open Short Finite
+variable {n M k : Nat} {x y : Word n} {c : Nat → Nat}
+
+def Jam (x : Word n) (k : Nat) :=
+  (∃ p q, p.val < q.val ∧ x p = k ∧ x q = k ∧ ∀ t, x t=k → t=p ∨ t=q) ∧
+  ∃ a b, b.val=a.val+1 ∧ x b<k ∧ k<x a
+
+theorem two_used (h : Jam x k) : mult x k = 2 := by
+  obtain ⟨⟨p,q,l,u,v,all⟩,_⟩ := h
+  have eq : (fun t => x t = k) = (fun t => t = p ∨ t = q) := by
+    funext t
+    exact propext ⟨all t,by rintro (rfl|rfl) <;> assumption⟩
+  rw [mult,eq,tally_insert _ _ (by omega),
+    (tally_size (fun t => t=q)).unique (singleton _)]
+
+theorem interior (v : Vertex M c x) (h : Jam x k) : 0<k ∧ k<M := by
+  obtain ⟨_,a,_,_,e,f⟩ := h
+  have := v.slice.bound a
+  omega
+
+theorem shift (v : Vertex M c x) (small : M≤3) (h : Jam x k) (room : 3 ≤ c k) :
+    ∃ y, Vertex M c y ∧ Step M c x y ∧ ¬Jam y k ∧
+      ∀ j, 0<j → j<M → j≠k → (Jam y j ↔ Jam x j) := by
+  have count := two_used h
+  have hk := interior v h
+  obtain ⟨_,a,b,ab,l,r⟩ := h
+  have bd := v.slice.bound a
+  let i := if k=1 then b else a
+  have cases' : (k=1 ∧ i=b ∧ x i=0) ∨ (k=2 ∧ i=a ∧ x i=3) := by
+    by_cases e : k=1
+    · exact .inl ⟨e,by simp [i,e],by simp [i,e];omega⟩
+    exact .inr ⟨by omega,by simp [i,e],by simp [i,e];omega⟩
+  have ne : x i ≠ k := by omega
+  have pos : 0<a.val := by
+    by_cases e : a.val=0
+    · have := v.slice.legal.1 a e;omega
+    omega
+  have last : b.val+1<n := by
+    by_cases e : b.val+1=n
+    · have := v.slice.last b e;omega
+    omega
+  let y := Tail.put x i k
+  have vy : Vertex M c y := by
+    apply change_at v i _ (by omega) (by omega) (by omega) (by omega)
+    · intro t e
+      rcases cases' with ⟨_,p,_⟩|⟨_,p,_⟩
+      · have : t=a := by omega
+        subst t;omega
+      have := v.slice.legal.2 _ _ e
+      omega
+    intro t e
+    rcases cases' with ⟨_,p,_⟩|⟨_,p,_⟩
+    · have := v.slice.legal.2 _ _ e
+      omega
+    have : t=b := by omega
+    subst t;omega
+  have eq : ∀ t, t≠i → y t = x t := fun t e => by simp [y,Tail.put,e]
+  have yi : y i=k := by simp [y,Tail.put]
+  refine ⟨y,vy,⟨v,vy,fun g => ne ((congrFun g i).trans yi),.inr ⟨i,eq⟩⟩,?_,?_⟩
+  · intro j
+    have same : (fun t => y t=k) = (fun t => t=i ∨ x t=k) := by
+      funext t
+      by_cases e : t=i
+      · simp [e,yi]
+      simp [eq t e,e]
+    have := two_used j
+    rw [mult,same,tally_insert _ _ ne] at this
+    unfold mult at count
+    omega
+  intro j lo hi jk
+  have mid : ∀ t, y t=j ↔ x t=j := by
+    intro t
+    by_cases e : t=i
+    · subst t;omega
+    rw [eq t e]
+  have lt : ∀ t, y t<j ↔ x t<j := by
+    intro t
+    by_cases e : t=i
+    · subst t;omega
+    rw [eq t e]
+  have gt : ∀ t, j<y t ↔ j<x t := by
+    intro t
+    by_cases e : t=i
+    · subst t;omega
+    rw [eq t e]
+  simp only [Jam,mid,lt,gt]
+
+def Unblocked (x : Word n) (c : Nat → Nat) := ∀ i, Jam x i → 3 ≤ c i
+
+theorem supply (v : Vertex M c x) (small : M≤3) (u : Unblocked x c) (k : Nat) :
+    ∃ y, Vertex M c y ∧ Walk (Step M c) x y ∧ ¬Jam y k ∧ ∀ j, Jam y j → Jam x j := by
+  by_cases j : Jam x k
+  · obtain ⟨y,w,e,h,f⟩ := shift v small j (u k j)
+    refine ⟨y,w,.next .refl e,h,?_⟩
+    intro i g
+    obtain ⟨p,q⟩ := interior w g
+    exact (f i p q (by intro eq;subst i;contradiction)).mp g
+  exact ⟨x,v,.refl,j,fun _ => id⟩
+
+theorem sortable (v : Vertex M c x) (small : M≤3) (u : Unblocked x c) :
+    ∃ y, Vertex M c y ∧ Walk (Step M c) x y ∧ Increasing y := by
+  obtain ⟨y,w,a,b,g⟩ := supply v small u 1
+  obtain ⟨z,t,l,r,f⟩ := supply w small (fun i e => u i (g i e)) 2
+  have free : ¬ CrossedTwice z := by
+    rintro ⟨k,p,q,pq,pk,qk,d,h⟩
+    have j : Jam z k := ⟨⟨p,q,pq,pk,qk,d⟩,h⟩
+    have := interior t j
+    by_cases o : k=1
+    · rw [o] at j;exact b (f _ j)
+    have : k=2 := by omega
+    rw [this] at j;contradiction
+  obtain ⟨z',t',e,_,h⟩ := sorted t small free
+  exact ⟨z',t',a.join (l.join e),h⟩
+
+theorem ordinary (cap : ∀ i, i≤M → 2≤c i) (small : M≤3)
+    (v : Vertex M c x) (w : Vertex M c y) (a : Unblocked x c) (b : Unblocked y c) :
+    Walk (Step M c) x y := by
+  obtain ⟨u,vu,p,i⟩ := sortable v small a
+  obtain ⟨t,vt,q,j⟩ := sortable w small b
+  exact p.join ((ordered_connected cap vu i vt j).join (rev q))
+
+theorem no_twos (cap : ∀ i, i≤M → 2≤c i) (small : M≤3)
+    (big : ∀ i, 0<i → i<M → 3≤c i) (v : Vertex M c x) (w : Vertex M c y) :
+    Walk (Step M c) x y :=
+  ordinary cap small v w (fun i a => big i (interior v a).1 (interior v a).2)
+    (fun i a => big i (interior w a).1 (interior w a).2)
+
+end Rook.Local
+
+-- High
+namespace Rook.Local
+open Short Finite Barrier
+variable {n M : Nat} {x y z : Word n} {c : Nat → Nat} {i j : Fin n}
+
+def Parallel (x y : Word n) :=
+  ∀ i, x i = y i ∨ (2 ≤ x i ∧ 2 ≤ y i)
+
+theorem mixed_slice (v : Vertex M c x) (w : Vertex M c y) (sm : M≤3)
+    (p : Parallel x y) (h : ∀ i, z i=x i ∨ z i=y i) : Slice M z := by
+  refine ⟨⟨?_,?_⟩,?_,?_⟩
+  · intro i b;rcases h i with e|e <;> rw [e]
+    · exact v.slice.legal.1 _ b
+    exact w.slice.legal.1 _ b
+  · intro i j e
+    have := v.slice.legal.2 _ _ e
+    have := w.slice.legal.2 _ _ e
+    have := v.slice.bound j
+    have := w.slice.bound j
+    have := h i
+    have := h j
+    have := p i
+    omega
+  · intro i;rcases h i with e|e <;> rw [e]
+    · exact v.slice.bound _
+    exact w.slice.bound _
+  intro i l
+  rcases h i with e|e <;> rw [e]
+  · exact v.slice.last _ l
+  exact w.slice.last _ l
+
+theorem improve (v : Vertex M c x) (w : Vertex M c y) (sm : M≤3)
+    (p : Parallel x y) (h : x i≠y i) :
+    ∃ z, Step M c x z ∧ z i=y i ∧ ∀ j, z j=x j ∨ z j=y j := by
+  have pos : 0<i.val := by
+    by_cases l : i.val=0
+    · exact False.elim (h ((v.slice.legal.1 _ l).trans (w.slice.legal.1 _ l).symm))
+    omega
+  have last : i.val+1<n := by
+    by_cases l : i.val+1=n
+    · exact False.elim (h ((v.slice.last _ l).trans (w.slice.last _ l).symm))
+    omega
+  by_cases space : mult x (y i)<c (y i)
+  · let z := Tail.put x i (y i)
+    have mix : ∀ j, z j=x j ∨ z j=y j := by
+      intro j
+      by_cases g : j=i <;> simp [z,Tail.put,g]
+    have e : z i=y i := by simp [z,Tail.put]
+    have sl := mixed_slice v w sm p mix
+    have vz : Vertex M c z := by
+      apply change_at v i _ space pos last (w.slice.bound i)
+      · intro j a
+        have := sl.legal.2 _ _ a
+        simpa [z,Tail.put,show j≠i by omega] using this
+      intro j a
+      have := sl.legal.2 _ _ a
+      simpa [z,Tail.put,show j≠i by omega] using this
+    exact ⟨z,⟨v,vz,fun g => h ((congrFun g i).trans e),
+      .inr ⟨i,fun j a => by simp [z,Tail.put,a]⟩⟩,e,mix⟩
+  have le : mult y (y i) ≤ mult x (y i) :=
+    Nat.le_trans (w.fits _ (w.slice.bound i)) (Nat.le_of_not_gt space)
+  obtain ⟨j,g,b⟩ := donor le i rfl h
+  have e : x i=y j := by
+    have := p i
+    have := p j
+    have := v.slice.bound i
+    have := w.slice.bound i
+    have := w.slice.bound j
+    omega
+  have mix : ∀ k, swap x i j k=x k ∨ swap x i j k=y k := by
+    intro k
+    by_cases a : k=i
+    · simp [a,swap,g]
+    by_cases d : k=j
+    · simp [d,swap,e]
+    simp [swap,flipAt,d,a]
+  have eq : swap x i j i=y i := by simp [swap,g]
+  exact ⟨_,⟨v,⟨v.nonempty,mixed_slice v w sm p mix,by rw [mult_swap];exact v.fits⟩,
+    fun r => h ((congrFun r i).trans eq),.inl ⟨i,j,rfl⟩⟩,eq,mix⟩
+
+theorem parallel_walk (v : Vertex M c x) (w : Vertex M c y)
+    (sm : M≤3) (p : Parallel x y) : Walk (Step M c) x y := by
+  generalize e : tally (fun j => x j≠y j)=m
+  induction m using Nat.strongRecOn generalizing x with
+  | ind m ih =>
+    by_cases d : ∃ j, x j≠y j
+    · obtain ⟨i,h⟩ := d
+      obtain ⟨z,t,a,f⟩ := improve v w sm p h
+      have lt : tally (fun j => z j≠y j)<m := by
+        rw [← e]
+        exact tally_lt (fun j ne => by have := f j;omega) i h (fun b => b a)
+      exact (Walk.next .refl t).join (ih _ lt t.2.1 (fun j => by
+        rcases f j with b|b
+        · rw [b];exact p j
+        exact .inl b) rfl)
+    have eq : x=y := funext (fun i => Classical.byContradiction (fun h => d ⟨i,h⟩))
+    subst y
+    exact .refl
+
+variable {k : Nat} {p q : Fin n}
+
+theorem admissible_at (s : Slice M x) (lt : p.val<q.val)
+    (pk : x p=k) (qk : x q=k) (un : ∀ t, x t=k → t=p ∨ t=q)
+    (drop : ∃ a b, b.val=a.val+1 ∧ x b<k ∧ k<x a) : Admissible k p q x := by
+  obtain ⟨a,b,ab,lo,hi⟩ := drop
+  let u : Fin n := ⟨0, by omega⟩
+  let v : Fin n := ⟨n-1, by omega⟩
+  have u0 : u.val = 0 := rfl
+  have vn : v.val+1 = n := by simp [v]; omega
+  have lu := s.legal.1 u u0
+  have hv := s.last v vn
+  have bd := s.bound a
+  have ua : u ≠ a := by intro eq; rw [eq] at lu; omega
+  have vb : v ≠ b := by intro eq; rw [eq] at hv; omega
+  obtain ⟨i,_,ia,ik⟩ := Barrier.cross (k := k) s.legal.2 (a := u) (b := a)
+    (by omega) (by omega) hi
+  obtain ⟨j,bj,_,jk⟩ := Barrier.cross (k := k) s.legal.2 (a := b) (b := v)
+    (by omega) lo (by omega)
+  have ip := un _ ik
+  have jq := un _ jk
+  refine ⟨s.legal.2,?_,?_,?_,?_,?_⟩
+  · intro t h
+    rw [s.legal.1 t h]; omega
+  · intro t h
+    rw [s.last t h]; omega
+  · intro l r t ne xl xr xt
+    have := un _ xl
+    have := un _ xr
+    have := un _ xt
+    omega
+  · refine tally_lt ?_ b lo (by omega)
+    intro t tp
+    by_cases eq : x t = k
+    · have := un _ eq
+      omega
+    by_cases gt : k < x t
+    · have ne : t ≠ u := by intro e; rw [e] at gt; omega
+      obtain ⟨w,_,wt,wk⟩ := Barrier.cross s.legal.2 (a := u) (by omega) (by omega) gt
+      have := un _ wk
+      omega
+    omega
+  · refine tally_lt ?_ a hi (by omega)
+    intro t qt
+    by_cases eq : x t = k
+    · have := un _ eq
+      omega
+    by_cases low : x t < k
+    · have ne : t ≠ v := by intro e; rw [e] at low; omega
+      obtain ⟨w,tw,_,wk⟩ := Barrier.cross s.legal.2 (b := v) (by omega) low (by omega)
+      have := un _ wk
+      omega
+    omega
+
+theorem jam_at (lt : p.val<q.val) (pk : x p=k) (qk : x q=k)
+    (adm : Admissible k p q x) : Jam x k := by
+  have un := fun i => adm.two p q i (by omega) pk qk
+  obtain ⟨v,hv,vq⟩ := witness adm.highs
+  obtain ⟨u,hu,pu⟩ := witness adm.lows
+  let a : Fin n := ⟨0, by omega⟩
+  let b : Fin n := ⟨n-1, by omega⟩
+  have lo := adm.left a rfl
+  have hi := adm.right b (by simp [b]; omega)
+  have av : a.val < v.val := by
+    have ne : a ≠ v := fun z => by rw [z] at lo; omega
+    have a0 : a.val = 0 := rfl
+    omega
+  have ub : u.val < b.val := by
+    have ne : u ≠ b := fun z => by rw [z] at hu; omega
+    have bv : b.val = n-1 := rfl
+    omega
+  obtain ⟨i,a_i,iv,vi⟩ := Barrier.cross adm.rise av lo hv
+  obtain ⟨j,uj,j_b,vj⟩ := Barrier.cross adm.rise ub hu hi
+  have ip := un i vi
+  have jq := un j vj
+  have pv : p.val < v.val := by omega
+  have uq : u.val < q.val := by omega
+  have vu : v.val < u.val := by
+    by_cases eq : u = v
+    · rw [eq] at hu; omega
+    by_cases t : u.val < v.val
+    · obtain ⟨r,l,d,e⟩ := Barrier.cross adm.rise t hu hv
+      have := un r e
+      omega
+    omega
+  refine ⟨⟨p,q,lt,pk,qk,un⟩,?_⟩
+  clear jq ip uj iv vi vj pu ub av lo hi vq
+  clear a_i j_b i j a b
+  generalize z : u.val = m
+  induction m using Nat.strongRecOn generalizing u with
+  | ind m ih =>
+    let w : Fin n := ⟨u.val-1, by omega⟩
+    have wu : u.val = w.val+1 := by simp [w]; omega
+    by_cases eq : x w = k
+    · have := un w eq
+      omega
+    by_cases high : k < x w
+    · exact ⟨w,u,wu,hu,high⟩
+    have ne : v ≠ w := fun e => by rw [e] at hv; omega
+    exact ih w.val (by omega) (u := w) (by omega) (by omega) (by omega) rfl
+
+end Rook.Local
+
+-- Pins
+namespace Rook.Local
+open Short Finite Barrier
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
+
+structure One (M : Nat) (c : Nat → Nat) : Prop where
+  low : 2 ≤ M
+  high : M ≤ 3
+  cap : ∀ i, i ≤ M → 2 ≤ c i
+  two : c 1 = 2
+  rich : M = 3 → 3 ≤ c 2
+
+def budget (M : Nat) (c : Nat → Nat) := if M=2 then c 2 else c 2+c 3
+
+def suffix (q : Fin n) := n-(q.val+1)
+
+def Fixed (M : Nat) (c : Nat → Nat) (p q : Fin n) :=
+  p.val<q.val ∧ p.val + 2 + budget M c < n ∧ suffix q + 2 + c 0 < n
+
+def Pair (x : Word n) (p q : Fin n) := p.val<q.val ∧ x p=1 ∧ x q=1
+
+def Mark (M : Nat) (c : Nat → Nat) (x : Word n) (p q : Fin n) :=
+  Fixed M c p q ∧ Pair x p q
+
+noncomputable def high (x : Word n) := tally (fun i => 1<x i)
+
+theorem suffix_size (q : Fin n) :
+    tally (fun i : Fin n => q.val<i.val) = suffix q := by
+  have e := tally_add (R:=fun i : Fin n => i.val<n) (S:=fun i => i.val<q.val+1)
+    (T:=fun i => q.val<i.val) (fun i => by omega) (by intros;omega)
+  rw [head_count n n (by omega),head_count _ _ (by omega)] at e
+  unfold suffix
+  omega
+
+theorem parts (x : Word n) : mult x 0 + mult x 1 + high x = n := by
+  have e := tally_add (R:=fun i : Fin n => i.val<n) (S:=fun i => x i≤1)
+    (T:=fun i => 1<x i) (fun i => by omega) (by intros;omega)
+  have f := tally_add (R:=fun i => x i≤1) (S:=fun i => x i=0)
+    (T:=fun i => x i=1) (fun i => by omega) (by intros;omega)
+  rw [head_count n n (by omega),f] at e
+  exact e.symm
+
+theorem space (o : One M c) (v : Vertex M c x) :
+    high x ≤ budget M c ∧
+    (high x < budget M c → ∃ a, 2≤a ∧ a≤M ∧ mult x a < c a) := by
+  have := o.low
+  have := o.high
+  have c2 := v.fits 2 o.low
+  by_cases eq : M=2
+  · have h : high x=mult x 2 := congrArg tally
+      (funext (fun i => propext (by have := v.slice.bound i;omega)))
+    simp only [h,budget,eq,ite_true]
+    exact ⟨c2,fun l => ⟨2,by omega,by omega,l⟩⟩
+  have h : high x=mult x 2 + mult x 3 := tally_add
+    (fun i => by have := v.slice.bound i;omega) (by intros;omega)
+  have c3 := v.fits 3 (by omega)
+  simp only [h,budget,eq,ite_false]
+  refine ⟨by omega,?_⟩
+  intro l
+  by_cases b : mult x 2<c 2
+  · exact ⟨2,by omega,by omega,b⟩
+  exact ⟨3,by omega,by omega,by omega⟩
+
+theorem only_two {i j r : Fin n} (h : mult x 1 ≤ 2) (d : i≠j)
+    (a : x i=1) (b : x j=1) (e : x r=1) : r=i ∨ r=j := by
+  apply Classical.byContradiction
+  intro ne
+  have lt := tally_lt (p:=fun t => t=i ∨ t=j) (q:=fun t => x t=1)
+    (by rintro t (rfl|rfl) <;> assumption) r e ne
+  rw [tally_insert _ _ (by omega),(tally_size (fun t => t=j)).unique (singleton _)] at lt
+  unfold mult at h
+  omega
+
+theorem admissible (o : One M c) (v : Vertex M c x) (f : Fixed M c p q) :
+    Admissible 1 p q x := by
+  have m := v.fits 1 (by have := o.low;omega)
+  rw [o.two] at m
+  have l := v.fits 0 (by omega)
+  have r := (space o v).1
+  have all := parts x
+  obtain ⟨_,a,b⟩ := f
+  refine ⟨v.slice.legal.2,fun i h => by rw [v.slice.legal.1 i h];omega,
+    fun i h => by rw [v.slice.last i h];have := o.low;omega,fun _ _ _ => only_two m,?_,?_⟩
+  · rw [head_count _ _ (by omega)]
+    have eq : (fun i => x i<1)=(fun i => x i=0) := funext (fun i => propext (by omega))
+    rw [eq]
+    unfold mult at *
+    omega
+  rw [suffix_size]
+  unfold high at *
+  omega
+
+theorem single_move (ed : Edit x y) :
+    (∀ i j, x i<y i → x j<y j → i=j) ∧ (∀ i j, y i<x i → y j<x j → i=j) := by
+  rcases ed with ⟨i,j,rfl⟩|⟨i,h⟩
+  · constructor <;> intro a b f g
+    all_goals
+      unfold swap flipAt at f g
+      repeat' first | split at f | split at g
+      all_goals subst_vars <;> omega
+  constructor <;> intro a b f g
+  all_goals
+    by_cases d : a=i
+    · by_cases e : b=i
+      · omega
+      rw [h b e] at g
+      omega
+    rw [h a d] at f
+    omega
+
+theorem preserve (o : One M c) (w : Walk (Step M c) x y)
+    (m : Mark M c x p q) : Mark M c y p q := by
+  have f := m.1
+  have r : Walk (Move 1 p q) x y := by
+    clear m
+    induction w with
+    | refl => exact .refl
+    | next _ e ih =>
+      have b := single_move e.2.2.2
+      exact ih.next ⟨admissible o e.1 f,admissible o e.2.1 f,b.1,b.2⟩
+  exact ⟨f,f.1,Barrier.frozen f.1 m.2.2.1 m.2.2.2 r⟩
+
+theorem two_ones (o : One M c) (v : Vertex M c x) :
+    mult x 1 ≤ 2 := o.two ▸ v.fits 1 (by have := o.low;omega)
+
+theorem jam_pair (o : One M c) (v : Vertex M c x) (j : Jam x 1)
+    (pair : Pair x p q) : p.val < mult x 0 ∧ suffix q < high x := by
+  have u := fun t => @only_two n x p q t (two_ones o v) (by have := pair.1;omega)
+    pair.2.1 pair.2.2
+  have a := admissible_at v.slice pair.1 pair.2.1 pair.2.2 u j.2
+  have l := a.lows
+  have r := a.highs
+  rw [head_count _ _ (by omega),
+    show (fun i => x i<1)=(fun i => x i=0) from funext (fun i => propext (by omega))] at l
+  rw [suffix_size] at r
+  exact ⟨l,r⟩
+
+theorem comparable (o : One M c) (v : Vertex M c x) (w : Vertex M c y)
+    (a : Pair x p q) (b : Pair y p q) {i j : Fin n}
+    (lo : x i=0) (hi : 1<x j) (lo' : y j=0) (hi' : 1<y i) :
+    j.val < i.val := by
+  by_cases ij : i.val<j.val
+  · let f : Fin n := ⟨0,v.nonempty⟩
+    let r : Fin n := ⟨n-1,by have := v.nonempty;omega⟩
+    have f0 : f.val = 0 := rfl
+    have rn : r.val+1=n := by simp [r];have := v.nonempty;omega
+    have y0 := w.slice.legal.1 _ f0
+    have yn := w.slice.last _ rn
+    have fi : f ≠ i := fun h => by rw [h] at y0;omega
+    have jr : j ≠ r := fun h => by rw [h] at lo';have := o.low;omega
+    obtain ⟨u,_,iu,hu⟩ := cross w.slice.legal.2 (a:=f) (by omega) (by omega) hi'
+    obtain ⟨t,it,tj,ht⟩ := cross v.slice.legal.2 ij (by omega) hi
+    obtain ⟨z,jz,_,hz⟩ := cross w.slice.legal.2 (a:=j) (b:=r) (k:=1)
+      (by omega) (by omega) (by have := o.low;omega)
+    have d : p≠q := by have := a.1;omega
+    have := only_two (two_ones o w) d b.2.1 b.2.2 hu
+    have := only_two (two_ones o v) d a.2.1 a.2.2 ht
+    have := only_two (two_ones o w) d b.2.1 b.2.2 hz
+    omega
+  have ne : i ≠ j := fun h => by rw [h] at lo;omega
+  omega
+
+theorem zero_sub (o : One M c) (v : Vertex M c x) (w : Vertex M c y)
+    (a : Pair x p q) (b : Pair y p q) (le : mult y 0 ≤ mult x 0)
+    (i : Fin n) (e : y i=0) : x i=0 := by
+  apply Classical.byContradiction
+  intro g
+  obtain ⟨j,h,k⟩ := donor le i e g
+  have d : p≠q := by have := a.1;omega
+  have xi : 1<x i := by
+    by_cases eq : x i=1
+    · rcases only_two (two_ones o v) d a.2.1 a.2.2 eq with rfl|rfl <;>
+        have := b.2 <;> omega
+    omega
+  have yj : 1<y j := by
+    by_cases eq : y j=1
+    · rcases only_two (two_ones o w) d b.2.1 b.2.2 eq with rfl|rfl <;>
+        have := a.2 <;> omega
+    omega
+  have := comparable o v w a b h xi e yj
+  have := comparable o w v b a e yj h xi
+  omega
+
+theorem equal_walk (o : One M c) (v : Vertex M c x) (w : Vertex M c y)
+    (a : Pair x p q) (b : Pair y p q) (e : mult x 0=mult y 0) : Walk (Step M c) x y := by
+  apply parallel_walk v w o.high
+  intro i
+  have d : p≠q := by have := a.1;omega
+  by_cases eq : x i=1
+  · rcases only_two (two_ones o v) d a.2.1 a.2.2 eq with rfl|rfl <;> have := b.2 <;> omega
+  by_cases f : y i=1
+  · rcases only_two (two_ones o w) d b.2.1 b.2.2 f with rfl|rfl <;> have := a.2 <;> omega
+  have := zero_sub o v w a b (Nat.le_of_eq e.symm) i
+  have := zero_sub o w v b a (Nat.le_of_eq e) i
+  omega
+
+end Rook.Local
+
+-- One
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat} {p q : Fin n}
+
+theorem drop_bounds (v : Vertex M c x) {i j : Fin n}
+    (e : j.val=i.val+1) (a : 1<x i) (b : x j<1) : 0<i.val ∧ j.val+1<n := by
+  have l : i.val≠0 := fun h => by have := v.slice.legal.1 i h;omega
+  have r : j.val+1≠n := fun h => by have := v.slice.last j h;have := v.slice.bound i;omega
+  omega
+
+theorem keep_pair (a : Pair x p q) (i : Fin n) (ne : x i≠1) (r : Nat) :
+    Pair (Tail.put x i r) p q := by
+  obtain ⟨l,e,f⟩ := a
+  have u : p≠i := by intro h;rw [h] at e;omega
+  have v : q≠i := by intro h;rw [h] at f;omega
+  exact ⟨l,by simp [Tail.put,u,e],by simp [Tail.put,v,f]⟩
+
+theorem more_zero (v : Vertex M c x) (a : Pair x p q)
+    (jam : Jam x 1) (room : mult x 0 < c 0) :
+    ∃ y, Step M c x y ∧ Pair y p q ∧ high y < high x := by
+  obtain ⟨i,j,e,b,h⟩ := jam.2
+  have l := drop_bounds v e h b
+  let y := Tail.put x i 0
+  have eq : y i=0 := by simp [y,Tail.put]
+  have sub : ∀ k, k≠i → y k=x k := fun k ne => by simp [y,Tail.put,ne]
+  have w : Vertex M c y := change_at v i 0 room l.1 (by omega) (by omega)
+    (by intros;omega) (fun k f => by have g : k=j := by omega
+                                     subst k;omega)
+  refine ⟨y,⟨v,w,fun r => by have := congrFun r i;omega,.inr ⟨i,sub⟩⟩,
+    keep_pair a i (by omega) _,?_⟩
+  apply tally_lt _ i h (by omega)
+  intro k z
+  by_cases g : k=i
+  · subst k;omega
+  rw [sub k g] at z
+  exact z
+
+theorem more_high (o : One M c) (v : Vertex M c x) (a : Pair x p q)
+    (jam : Jam x 1) (room : high x < budget M c) :
+    ∃ y, Step M c x y ∧ Pair y p q ∧ mult y 0 < mult x 0 := by
+  obtain ⟨i,j,e,b,h⟩ := jam.2
+  have l := drop_bounds v e h b
+  obtain ⟨r,u,g,m⟩ := (space o v).2 room
+  let y := Tail.put x j r
+  have eq : y j=r := by simp [y,Tail.put]
+  have sub : ∀ k, k≠j → y k=x k := fun k ne => by simp [y,Tail.put,ne]
+  have w : Vertex M c y := change_at v j r m (by omega) l.2 g
+    (fun k f => by have ki : k=i := by omega
+                   subst k;have := o.high;omega)
+    (fun k f => by have := v.slice.legal.2 _ _ f;omega)
+  refine ⟨y,⟨v,w,fun t => by have := congrFun t j;omega,.inr ⟨j,sub⟩⟩,
+    keep_pair a j (by omega) _,?_⟩
+  apply tally_lt _ j (by omega) (by omega)
+  intro k z
+  by_cases g : k=j
+  · subst k;omega
+  rw [sub k g] at z
+  exact z
+
+def WithPair (M : Nat) (c : Nat → Nat) (x : Word n) (p q : Fin n) (y : Word n) :=
+  Vertex M c y ∧ Walk (Step M c) x y ∧ Pair y p q
+
+theorem optimize (v : Vertex M c x) (a : Pair x p q) (f : Word n → Nat) :
+    ∃ y, WithPair M c x p q y ∧ ∀ z, Step M c y z → Pair z p q → f y ≤ f z := by
+  obtain ⟨_,⟨y,u,rfl⟩,lt⟩ := least_nat (fun m => ∃ z, WithPair M c x p q z ∧ f z=m)
+    (f x) ⟨x,⟨v,.refl,a⟩,rfl⟩
+  exact ⟨y,u,fun z e h => lt _ ⟨z,⟨e.2.1,u.2.1.next e,h⟩,rfl⟩⟩
+
+theorem saturated (v : Vertex M c x) (a : Pair x p q) :
+    ∃ y, WithPair M c x p q y ∧ (Jam y 1 → mult y 0=c 0) := by
+  obtain ⟨y,g,m⟩ := optimize v a high
+  refine ⟨y,g,?_⟩
+  intro j
+  by_cases r : mult y 0<c 0
+  · obtain ⟨z,t,b,h⟩ := more_zero g.1 g.2.2 j r
+    have := m z t b
+    omega
+  exact Nat.le_antisymm (g.1.fits _ (by omega)) (Nat.le_of_not_gt r)
+
+theorem marked_walk (o : One M c) (v : Vertex M c x) (a : Mark M c x p q)
+    (w : Vertex M c y) (b : Mark M c y p q) : Walk (Step M c) x y := by
+  obtain ⟨z,⟨u,r,h⟩,d⟩ := saturated v a.2
+  obtain ⟨t,⟨l,s,k⟩,g⟩ := saturated w b.2
+  have j := jam_at h.1 h.2.1 h.2.2 (admissible o u a.1)
+  have f := jam_at k.1 k.2.1 k.2.2 (admissible o l b.1)
+  exact r.join ((equal_walk o u l h k ((d j).trans (g f).symm)).join (rev s))
+
+theorem free_one (o : One M c) (v : Vertex M c x) (a : ¬Jam x 1) : Unblocked x c := by
+  intro i h
+  have := interior v h
+  have := o.high
+  have ne : i≠1 := fun e => a (e ▸ h)
+  rw [show i=2 by omega]
+  exact o.rich (by omega)
+
+theorem escape (o : One M c) (v : Vertex M c x) (empty : ∀ p q, ¬Mark M c x p q) :
+    ∃ z, Vertex M c z ∧ Walk (Step M c) x z ∧ Unblocked z c := by
+  by_cases j : Jam x 1
+  · obtain ⟨p,q,l,e,f,_⟩ := j.1
+    have a : Pair x p q := ⟨l,e,f⟩
+    by_cases small : p.val + 2 + budget M c < n
+    · have bound : n ≤ suffix q + 2 + c 0 :=
+        Nat.le_of_not_gt (fun t => empty p q ⟨⟨l,small,t⟩,a⟩)
+      obtain ⟨y,g,r⟩ := saturated v a
+      refine ⟨y,g.1,g.2.1,free_one o g.1 ?_⟩
+      intro d
+      have := r d
+      have := (jam_pair o g.1 d g.2.2).2
+      have := parts y
+      have := two_used d
+      omega
+    obtain ⟨y,g,r⟩ := optimize v a (fun t => mult t 0)
+    refine ⟨y,g.1,g.2.1,free_one o g.1 ?_⟩
+    intro d
+    have := (jam_pair o g.1 d g.2.2).1
+    have := parts y
+    have := two_used d
+    obtain ⟨z,w,b,t⟩ := more_high o g.1 g.2.2 d (by omega)
+    have := r z w b
+    omega
+  exact ⟨x,v,.refl,free_one o v j⟩
+
+theorem one_iff (o : One M c) (v : Vertex M c x) (w : Vertex M c y) :
+    Walk (Step M c) x y ↔ ∀ p q, Mark M c x p q ↔ Mark M c y p q := by
+  constructor
+  · exact fun h _ _ => ⟨preserve o h,preserve o (rev h)⟩
+  intro e
+  by_cases m : ∃ p q, Mark M c x p q
+  · obtain ⟨p,q,h⟩ := m
+    exact marked_walk o v h w ((e _ _).mp h)
+  have b := fun p q h => m ⟨p,q,h⟩
+  obtain ⟨z,f,g,a⟩ := escape o v b
+  obtain ⟨t,h,k,r⟩ := escape o w (fun p q s => b p q ((e _ _).mpr s))
+  exact g.join ((ordinary o.cap o.high f h a r).join (rev k))
+
+end Rook.Local
+
+-- Frame
+namespace Rook.Local
+open Short Finite
+variable {n M a b t : Nat} {x : Word n} {c : Nat → Nat} {p q : Fin n}
+
+def mask (p q : Fin n) (t : Nat) : Word n := fun i =>
+  if i.val<p.val ∨ t≤i.val ∧ i.val<q.val then 0
+  else if i=p ∨ i=q then 1 else 2
+
+structure Frame (p q : Fin n) (t : Nat) : Prop where
+  start : 0<p.val
+  left : p.val+1<t
+  right : t<q.val
+  last : q.val+1<n
+
+theorem shape (f : Frame p q t) :
+    Slice 2 (mask p q t) ∧ Pair (mask p q t) p q ∧
+    mult (mask p q t) 0=p.val+(q.val-t) ∧ mult (mask p q t) 1=2 := by
+  obtain ⟨a,b,d,g⟩ := f
+  have pair : Pair (mask p q t) p q := by
+    refine ⟨by omega,?_,?_⟩ <;> simp [mask,show ¬t≤p.val by omega,
+      show ¬q.val<p.val by omega]
+  refine ⟨⟨⟨?_,?_⟩,?_,?_⟩,pair,?_,?_⟩
+  · intro i h
+    simp [mask,show i.val<p.val by omega]
+  · intro i j h
+    unfold mask
+    repeat' split
+    all_goals omega
+  · intro i
+    unfold mask
+    repeat' split
+    all_goals omega
+  · intro i h
+    unfold mask
+    split <;> try split
+    all_goals omega
+  · have e := tally_add (R:=fun i : Fin n => i.val<q.val)
+      (S:=fun i => i.val<t) (T:=fun i => t≤i.val ∧ i.val<q.val)
+      (fun _ => by omega) (by intros;omega)
+    rw [head_count _ _ (by omega),head_count _ _ (by omega)] at e
+    have r := tally_add (R:=fun i => mask p q t i=0)
+      (S:=fun i => i.val<p.val) (T:=fun i => t≤i.val ∧ i.val<q.val)
+      (by intro i;unfold mask;repeat' split
+          all_goals omega) (by intros;omega)
+    rw [head_count _ _ (by omega)] at r
+    unfold mult;omega
+  · have e : (fun i => mask p q t i=1) = (fun i => i=p ∨ i=q) := by
+      funext i
+      apply propext
+      unfold mask
+      repeat' split
+      all_goals omega
+    rw [mult,e,tally_insert _ _ (by omega),(tally_size (fun i => i=q)).unique (singleton _)]
+
+theorem remove_slot {A : Fin n → Prop} (p : Fin n) (h : A p) :
+    tally A = 1+tally (fun i => A i ∧ i≠p) := by
+  have e := tally_insert p (fun i => A i ∧ i≠p) (by simp)
+  have m : (fun i => i=p ∨ A i ∧ i≠p)=A := by
+    funext i
+    by_cases u : i=p <;> simp [u,h]
+  rwa [m] at e
+
+theorem spend (s : Slice 2 x) (m : mult x 1 = 2) (z : mult x 0 ≤ c 0)
+    (o : One 3 c) (space : high x ≤ c 2+c 3)
+    (p q r : Fin n) (hp : x p=2) (hq : x q=2) (hr : x r=2)
+    (a : p≠q) (b : p≠r) (d : q≠r)
+    (last : r.val+1=n) (forced : ∀ i j, j.val=i.val+1 → x i=1 → j=p ∨ j=q) :
+    ∃ y, Vertex 3 c y ∧ ∀ i, y i=1 ↔ x i=1 := by
+  classical
+  let A := fun i => 1<x i
+  let B := fun i => A i ∧ i≠p
+  let C := fun i => B i ∧ i≠q
+  let D := fun i => C i ∧ i≠r
+  have e : high x=1+(1+(1+tally D)) := by
+    have u : A p := by simp [A,hp]
+    have v : B q := by simp [B,A,hq,Ne.symm a]
+    have w : C r := by simp [C,B,A,hr,Ne.symm b,Ne.symm d]
+    exact (remove_slot p u).trans (congrArg (1+·) ((remove_slot q v).trans
+      (congrArg (1+·) (remove_slot r w))))
+  have cap2 := o.cap 2 (by omega)
+  have cap3 := o.cap 3 (by omega)
+  let k := high x - c 2 - 1
+  have le : k≤tally D := by unfold k;omega
+  obtain ⟨S,sub,count⟩ := (subsets D k).exists (positive le)
+  let T := fun i => i=r ∨ S i
+  let y : Word n := fun i => if T i then 3 else x i
+  have ok : ∀ i, T i → x i=2 ∧ i≠p ∧ i≠q := by
+    rintro i (rfl|h)
+    · exact ⟨hr,Ne.symm b,Ne.symm d⟩
+    obtain ⟨⟨⟨h1,h2⟩,h3⟩,_⟩ := sub i h
+    exact ⟨by unfold A at h1;have := s.bound i;omega,h2,h3⟩
+  have mix : ∀ i, y i=x i ∨ y i=3 ∧ x i=2 ∧ i≠p ∧ i≠q := by
+    intro i
+    unfold y
+    split
+    · exact .inr ⟨rfl,ok i (by assumption)⟩
+    exact .inl rfl
+  have base : ∀ i, y i=1 ↔ x i=1 := fun i => by have := mix i;omega
+  have count3 : mult y 3 = 1+k := by
+    have g : (fun i => y i=3)=T := by
+      funext i
+      have := s.bound i
+      apply propext
+      unfold y
+      by_cases u : T i <;> simp [u,show x i≠3 by omega]
+    rw [mult,g,show T=(fun i => i=r ∨ S i) by rfl,
+      tally_insert _ _ (fun h => (sub r h).2 rfl),count]
+
+  have count2 : high x=mult y 2 + mult y 3 :=
+    tally_add (fun i => by have := mix i;have := s.bound i;omega) (by intros;omega)
+  refine ⟨y,⟨by omega,⟨⟨?_,?_⟩,?_,?_⟩,?_⟩,base⟩
+  · intro i h;have := mix i;have := s.legal.1 _ h;omega
+  · intro i j e
+    have := s.legal.2 _ _ e
+    have := mix i
+    have := mix j
+    have := forced i j e
+    omega
+  · intro i;have := mix i;have := s.bound i;omega
+  · intro i h
+    have : i=r := by omega
+    simp [y,T,this]
+  intro j l
+  match j with
+  | 0 =>
+    rw [mult,show (fun i => y i=0)=(fun i => x i=0) from
+      funext (fun i => propext (by have := mix i;omega))]
+    exact z
+  | 1 =>
+    rw [mult,show (fun i => y i=1)=(fun i => x i=1) from
+      funext (fun i => propext (base i)),o.two]
+    exact Nat.le_of_eq m
+  | 2 | 3 | _+4 => unfold k at count3;omega
+
+theorem realize_frame (o : One M c) (f : Frame p q t)
+    (z : p.val+(q.val-t)=c 0) (u : n≤c 0+2+budget M c)
+    (l : M-1≤suffix q) : ∃ x : Word n, Vertex M c x ∧ Pair x p q := by
+  let x := mask p q t
+  obtain ⟨s,a,b,m⟩ := shape f
+  have eq : mult x 0=c 0 := b.trans z
+  have g : high x≤budget M c := by have := parts x;change mult x 1=2 at m;omega
+  have := o.high
+  have := o.low
+  by_cases tm : M=2
+  · subst M
+    refine ⟨x,⟨by omega,s,?_⟩,a⟩
+    intro i h
+    match i with
+    | 0 => exact Nat.le_of_eq eq
+    | 1 => exact Nat.le_of_eq (m.trans o.two.symm)
+    | 2 =>
+      have e : mult x 2=high x := congrArg tally
+        (funext (fun j => propext (by have := s.bound j;unfold x;omega)))
+      rw [e]
+      exact g
+    | _+3 => omega
+  have e : M=3 := by omega
+  subst M
+  obtain ⟨l0,l1,l2,l3⟩ := f
+  unfold suffix at l
+  let i : Fin n := ⟨p.val+1,by omega⟩
+  let j : Fin n := ⟨q.val+1,by omega⟩
+  let r : Fin n := ⟨n-1,by omega⟩
+  have pi : i.val=p.val+1 := rfl
+  have qj : j.val=q.val+1 := rfl
+  have rn : r.val+1=n := by simp [r];omega
+  have h : x i=2 ∧ x j=2 := by
+    unfold x mask
+    constructor <;> repeat' split
+    all_goals omega
+  have forced : ∀ a b, b.val=a.val+1 → x a=1 → b=i ∨ b=j := by
+    intro v w d k
+    unfold x mask at k
+    split at k <;> try split at k
+    all_goals omega
+  obtain ⟨y,v,lab⟩ := spend s m (Nat.le_of_eq eq) o g i j r h.1 h.2 (s.last _ rn)
+    (by omega) (by omega) (by omega) rn forced
+  exact ⟨y,v,a.1,(lab p).mpr a.2.1,(lab q).mpr a.2.2⟩
+
+def Exceptional (M : Nat) (c : Nat → Nat) (n : Nat) (z : Nat × Nat) :=
+  ∃ (x : Word n) (p q : Fin n), Vertex M c x ∧ Mark M c x p q ∧
+    p.val=z.1 ∧ suffix q=z.2
+
+theorem reach_bound (s : Slice M x) (p q : Fin n) (e : p.val≤q.val) :
+    x q + p.val ≤ x p + q.val := by
+  generalize f : q.val=m
+  induction m using Nat.strongRecOn generalizing q with
+  | ind m ih =>
+    by_cases eq : p=q
+    · subst q;omega
+    let i : Fin n := ⟨q.val-1,by omega⟩
+    have a : q.val=i.val+1 := by simp [i];omega
+    have := ih i.val (by omega) i (by omega) rfl
+    have := s.legal.2 _ _ a
+    omega
+
+theorem exceptional_iff (o : One M c) {h : Nat}
+    (total : n+h=c 0+2+budget M c) (z : Nat × Nat) :
+    Exceptional M c n z ↔
+      (1≤z.1 ∧ z.1+h<c 0) ∧ (M-1≤z.2 ∧ z.2+h<budget M c) := by
+  constructor
+  · rintro ⟨x,p,q,v,⟨⟨l,f,g⟩,_,e,k⟩,a,b⟩
+    let j : Fin n := ⟨n-1,by omega⟩
+    have jn : j.val+1=n := by simp [j];omega
+    have := reach_bound v.slice q j (by omega)
+    have := v.slice.last j jn
+    have u : p.val≠0 := by intro d;have := v.slice.legal.1 p d;omega
+    unfold suffix at *
+    omega
+  rintro ⟨⟨a,b⟩,u,v⟩
+  have := o.low
+  let p : Fin n := ⟨z.1,by omega⟩
+  let q : Fin n := ⟨n-1-z.2,by omega⟩
+  let t := q.val + p.val - c 0
+  have ep : p.val=z.1 := rfl
+  have eq : suffix q=z.2 := by simp [suffix,q];omega
+  have e : q.val+1+z.2=n := by simp [q];omega
+  have f : Frame p q t := by unfold t;constructor <;> omega
+  obtain ⟨x,w,r⟩ := realize_frame o f (by unfold t;omega) (by omega) (by omega)
+  exact ⟨x,p,q,w,⟨⟨r.1,by omega,by omega⟩,r⟩,ep,eq⟩
+
+theorem interval (a b h : Nat) : Size (fun i => a≤i ∧ i+h<b) (b-a-h) := by
+  refine ⟨List.range' a (b-a-h),⟨List.nodup_range' _ (by simp),?_⟩,List.length_range'⟩
+  intro i
+  rw [List.mem_range']
+  simp only [Nat.one_mul]
+  constructor
+  · rintro ⟨k,l,rfl⟩;omega
+  intro e
+  exact ⟨i-a,by omega,by omega⟩
+
+theorem exceptional_count (o : One M c) {h : Nat} (total : n+h=c 0+2+budget M c) :
+    Size (Exceptional M c n) ((c 0-1-h)*(budget M c-(M-1)-h)) :=
+  ((interval 1 (c 0) h).prod (interval (M-1) (budget M c) h)).congr
+    (fun z => (exceptional_iff o total z).symm)
+
+end Rook.Local
+
+-- Reflection
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x y : Word n} {c : Nat → Nat}
+
+def reflect (M : Nat) (x : Word n) : Word n := fun i => M-x i.rev
+def mirror (M : Nat) (c : Nat → Nat) := fun i => if i≤M then c (M-i) else c i
+
+theorem twice (s : Slice M x) : reflect M (reflect M x)=x := by
+  funext i
+  simp [reflect,Nat.sub_sub_self (s.bound i)]
+
+theorem mirror_twice (c : Nat → Nat) (M : Nat) : mirror M (mirror M c)=c := by
+  funext i
+  by_cases h : i≤M
+  · simp [mirror,h,Nat.sub_sub_self h]
+  simp [mirror,h]
+
+theorem reversed (v : Vertex M c x) :
+    Vertex M (mirror M c) (reflect M x) := by
+  refine ⟨v.nonempty,⟨⟨?_,?_⟩,?_,?_⟩,?_⟩
+  · intro i l
+    rw [reflect,v.slice.last i.rev (by rw [Fin.val_rev];omega)]
+    omega
+  · intro i j e
+    have := v.slice.legal.2 j.rev i.rev (by rw [Fin.val_rev,Fin.val_rev];omega)
+    unfold reflect
+    omega
+  · intro i;unfold reflect;omega
+  · intro i h
+    rw [reflect,v.slice.legal.1 i.rev (by rw [Fin.val_rev];omega)]
+    omega
+  intro k le
+  simp only [mirror,le,ite_true]
+  apply Nat.le_trans _ (v.fits (M-k) (by omega))
+  apply Nat.le_of_eq
+  apply (tally_size (fun i => reflect M x i=k)).unique
+  apply (tally_size (fun i => x i=M-k)).bij Fin.rev Fin.rev
+  · intro i h
+    simp [reflect,Nat.sub_sub_self le,h]
+  · intro i h
+    have := v.slice.bound i.rev
+    unfold reflect at h;omega
+  · intro i _;simp
+  intro i _;simp
+
+theorem reflection_step (e : Step M c x y) :
+    Step M (mirror M c) (reflect M x) (reflect M y) := by
+  refine ⟨reversed e.1,reversed e.2.1,?_,?_⟩
+  · intro f
+    apply e.2.2.1
+    rw [←twice e.1.slice,f,twice e.2.1.slice]
+  rcases e.2.2.2 with ⟨i,j,rfl⟩|⟨i,g⟩
+  · left
+    refine ⟨i.rev,j.rev,?_⟩
+    funext k
+    have eq : k.rev=i ↔ k=i.rev := by rw [←Fin.rev_inj (i:=k),Fin.rev_rev]
+    have eq' : k.rev=j ↔ k=j.rev := by rw [←Fin.rev_inj (i:=k),Fin.rev_rev]
+    simp only [swap,reflect,flipAt,eq,eq']
+    split <;> try split
+    all_goals simp
+  right
+  refine ⟨i.rev,?_⟩
+  intro k h
+  have g' : k.rev≠i := by intro eq;apply h;rw [←eq,Fin.rev_rev]
+  simp [reflect,g k.rev g']
+
+theorem reflection_walk (w : Walk (Step M c) x y) :
+    Walk (Step M (mirror M c)) (reflect M x) (reflect M y) := by
+  induction w with
+  | refl => exact .refl
+  | next _ e ih => exact ih.next (reflection_step e)
+
+theorem reflection_iff (v : Vertex M c x) (w : Vertex M c y) :
+    Walk (Step M c) x y ↔ Walk (Step M (mirror M c)) (reflect M x) (reflect M y) := by
+  refine ⟨reflection_walk,?_⟩
+  intro h
+  have := reflection_walk h
+  rwa [mirror_twice,twice v.slice,twice w.slice] at this
+
+theorem reflected_one (v : Vertex M c x) (w : Vertex M c y) (o : One M (mirror M c)) :
+    Walk (Step M c) x y ↔
+      ∀ p q, Mark M (mirror M c) (reflect M x) p q ↔
+        Mark M (mirror M c) (reflect M y) p q :=
+  (reflection_iff v w).trans (one_iff o (reversed v) (reversed w))
+
+end Rook.Local
+
+-- Exist
+namespace Rook.Local
+open Short Finite
+variable {n M : Nat} {x : Word n} {c : Nat → Nat}
+
+def total (c : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | i+1 => total c i + c i
+
+def Cuts (n M : Nat) (c f : Nat → Nat) :=
+  f 0=0 ∧ f (M+1)=n ∧ ∀ i, i≤M → f i < f (i+1) ∧ f (i+1) ≤ f i+c i
+
+theorem cuts_exist (cap : ∀ i, i≤M → 1≤c i) (lo : M+1≤n) (hi : n≤total c (M+1)) :
+    ∃ f, Cuts n M c f := by
+  refine ⟨fun i => min (total c i) (n-(M+1)+i),by simp [total],by dsimp;omega,?_⟩
+  intro i h
+  have := cap i h
+  simp only [total]
+  omega
+
+theorem build_sorted {f : Nat → Nat} (h : Cuts n M c f) :
+    ∃ x : Word n, Vertex M c x ∧ Increasing x ∧
+      ∀ k, k≤M → mult x k=f (k+1)-f k := by
+  obtain ⟨z,l,d⟩ := h
+  have mono : ∀ a b, a≤b → b≤M+1 → f a≤f b := by
+    intro a b e g
+    induction b with
+    | zero => rw [show a=0 by omega];omega
+    | succ b ih =>
+      by_cases t : a=b+1
+      · rw [t];omega
+      have := ih (by omega) (by omega)
+      have := d b (by omega)
+      omega
+  have non : 0<n := by have := d 0 (by omega);have := mono (0+1) (M+1) (by omega) (by omega);omega
+  have every (i : Fin n) : ∃ k, k≤M ∧ f k≤i.val ∧ i.val<f (k+1) := by
+    obtain ⟨k,e,b⟩ := least_nat (fun k => i.val<f (k+1)) M (by omega)
+    have := b M (by omega)
+    refine ⟨k,this,?_,e⟩
+    cases k with
+    | zero => omega
+    | succ k =>
+      by_cases h : i.val<f (k+1)
+      · have := b k h;omega
+      omega
+  let y := fun i => Classical.choose (every i)
+  have g : ∀ i, y i≤M ∧ f (y i)≤i.val ∧ i.val<f (y i+1) :=
+    fun i => Classical.choose_spec (every i)
+  have iff (k : Nat) (u : k≤M) (i : Fin n) :
+      y i=k ↔ f k≤i.val ∧ i.val<f (k+1) := by
+    have := g i
+    constructor
+    · intro b;subst k;omega
+    intro _h
+    by_cases small : k<y i
+    · have := mono (k+1) (y i) (by omega) (by omega);omega
+    by_cases large : y i<k
+    · have := mono (y i+1) k (by omega) (by omega);omega
+    omega
+  have eq (k : Nat) (u : k≤M) : mult y k=f (k+1)-f k := by
+    have := d _ u
+    have := mono (k+1) (M+1) (by omega) (by omega)
+    have e := tally_add (R:=fun i : Fin n => i.val<f (k+1))
+      (S:=fun i => i.val<f k) (T:=fun i => y i=k)
+      (fun i => by rw [iff k u i];omega)
+      (by intro i p q;rw [iff k u i] at q;omega)
+    rw [head_count _ _ (by omega),head_count _ _ (by omega)] at e
+    unfold mult;omega
+  refine ⟨y,⟨non,⟨⟨?_,?_⟩,fun i => (g i).1,?_⟩,?_⟩,?_,eq⟩
+  · intro i h;apply (iff 0 (by omega) i).mpr;have := d 0 (by omega);omega
+  · intro i j e
+    have := g i
+    have := g j
+    by_cases ne : y i+1<y j
+    · have := mono (y i+1+1) (y j) (by omega) (by omega)
+      have := d (y i+1) (by omega)
+      omega
+    omega
+  · intro i h;apply (iff M (by omega) i).mpr;have := d M (by omega);omega
+  · intro i h;rw [eq i h];have := d i h;omega
+  intro i j e
+  have := g i
+  have := g j
+  by_cases ne : y j<y i
+  · have := mono (y j+1) (y i) (by omega) (by omega);omega
+  omega
+
+theorem sorted_exists (cap : ∀ i, i≤M → 1≤c i) (lo : M+1≤n) (hi : n≤total c (M+1)) :
+    ∃ x : Word n, Vertex M c x ∧ Increasing x := by
+  obtain ⟨_,f⟩ := cuts_exist cap lo hi
+  obtain ⟨x,v,s,_⟩ := build_sorted f
+  exact ⟨x,v,s⟩
+
+def Gives (M : Nat) (c : Nat → Nat) (x : Word n) : Option (Nat × Nat) → Prop
+  | none => ∀ p q, ¬ Mark M c x p q
+  | some z => ∃ p q, Mark M c x p q ∧ p.val=z.1 ∧ suffix q=z.2
+
+theorem deterministic (o : One M c) (v : Vertex M c x)
+    (a b : Option (Nat × Nat)) (u : Gives M c x a) (w : Gives M c x b) : a=b := by
+  cases a <;> cases b
+  · rfl
+  · obtain ⟨p,q,h,_⟩ := w; exact False.elim (u p q h)
+  · obtain ⟨p,q,h,_⟩ := u; exact False.elim (w p q h)
+  obtain ⟨p,q,⟨_,l,r,s⟩,e,f⟩ := u
+  obtain ⟨i,j,⟨_,t,g,h⟩,d,b⟩ := w
+  have := only_two (two_ones o v) (show p≠q by omega) r s g
+  have := only_two (two_ones o v) (show p≠q by omega) r s h
+  have : p=i := by omega
+  have : q=j := by omega
+  unfold suffix at *
+  exact congrArg some (Prod.ext (by omega) (by omega))
+
+theorem gives_exists (M : Nat) (c : Nat → Nat) (x : Word n) :
+    ∃ a, Gives M c x a := by
+  by_cases ex : ∃ p q, Mark M c x p q
+  · obtain ⟨p,q,h⟩ := ex
+    exact ⟨some (p.val,suffix q),p,q,h,rfl,rfl⟩
+  exact ⟨none,fun p q h => ex ⟨p,q,h⟩⟩
+
+theorem label_iff {y : Word n} (o : One M c) (v : Vertex M c x) (w : Vertex M c y)
+    {a b : Option (Nat × Nat)} (u : Gives M c x a) (g : Gives M c y b) :
+    Walk (Step M c) x y ↔ a=b := by
+  constructor
+  · intro h
+    apply deterministic o w _ _ _ g
+    cases a with
+    | none => exact fun p q t => u p q (preserve o (rev h) t)
+    | some a =>
+      obtain ⟨p,q,k,r,s⟩ := u
+      exact ⟨p,q,preserve o h k,r,s⟩
+  rintro rfl
+  cases a with
+  | none =>
+    exact (one_iff o v w).mpr (fun p q => iff_of_false (u p q) (g p q))
+  | some a =>
+    obtain ⟨p,q,h,r,s⟩ := u
+    obtain ⟨i,j,k,t,l⟩ := g
+    unfold suffix at *
+    have pi : p=i := by omega
+    have qj : q=j := by omega
+    subst i;subst j
+    exact marked_walk o v h w k
+
+theorem ordinary_label (o : One M c) (v : Vertex M c x) (s : Increasing x) :
+    Gives M c x none := by
+  intro p q m
+  have h := jam_at m.2.1 m.2.2.1 m.2.2.2 (admissible o v m.1)
+  obtain ⟨i,j,e,l,r⟩ := h.2
+  have := s i j (by omega)
+  omega
+
+theorem label_count (o : One M c) {h : Nat} (lo : M+1≤n)
+    (eq : n+h=c 0+2+budget M c) :
+    Size (fun a => ∃ x : Word n, Vertex M c x ∧ Gives M c x a)
+      (1+(c 0-1-h)*(budget M c-(M-1)-h)) := by
+  have hi : n≤total c (M+1) := by
+    have := o.high
+    have := o.low
+    have := o.two
+    rcases show M=2 ∨ M=3 by omega with rfl|rfl <;>
+      simp [budget,total] at * <;> omega
+  obtain ⟨z,v,s⟩ := sorted_exists (c:=c) (fun i e => Nat.le_trans (by decide) (o.cap i e)) lo hi
+  have g := (exceptional_count o eq).image some (by simp)
+  apply (union (singleton none) g (by rintro _ rfl ⟨_,_,h⟩;contradiction)).congr
+  intro a
+  constructor
+  · rintro (rfl|⟨b,⟨x,p,q,w,h,e,f⟩,rfl⟩)
+    · exact ⟨z,v,ordinary_label o v s⟩
+    exact ⟨x,w,p,q,h,e,f⟩
+  rintro ⟨x,w,g⟩
+  cases a with
+  | none => exact .inl rfl
+  | some a =>
+    obtain ⟨p,q,h,e,f⟩ := g
+    exact .inr ⟨a,⟨x,p,q,w,h,e,f⟩,rfl⟩
+
+end Rook.Local

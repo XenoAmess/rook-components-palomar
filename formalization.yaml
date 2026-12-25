@@ -27,7 +27,8 @@ status:
     reachability criterion. Further results include the singleton boundary,
     fixed positions, width-four fixed-content sorting, abstract tiling
     normalization, tail exchanges, the Johnson product, component sizes by layout,
-    short runs on one or two values, doubled runs including raw edits,
+    short runs with zero or one interior capacity two including the
+    exact exceptional label count, doubled runs including raw edits,
     the component-count recurrence, the weighted order on doubled runs, the
     eight-letter census and mixed small slices.
   sorry_count: 0
@@ -46,8 +47,10 @@ fidelity:
     Positions are zero-based. The general test uses sets of reachable layouts.
     Doubled words use lists and half-open intervals. The rational series
     is expressed by all coefficient equalities. Powers of the gap series
-    use finite convolutions. Full run factorization and general
-    variable-capacity classification remain outside this
+    use finite convolutions. The short-run mark uses zero-based indices,
+    with p and the suffix length q converted to counts for the label.
+    Full run factorization, the adjacent interior pair in general,
+    and variable-capacity weights remain outside this
     comparison. Computational checks are separate from proofs.
 review:
   status: agent-reviewed
@@ -275,7 +278,7 @@ alignment:
       lean: Rook.Local.two_lengths
       module: Solution
       status: proved
-    - source: "Section 3"
+    - source: "\u00a73, Thm 4.1\u20132"
       lean: Rook.Local.sorted
       module: Solution
       status: proved
@@ -405,5 +408,73 @@ alignment:
       status: proved
     - source: "\u00a73"
       lean: Rook.Census.adjacent
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.ordered_connected
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.shift
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.sortable
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.no_twos
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.parallel_walk
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.preserve
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.equal_walk
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.escape
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.one_iff
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.exceptional_iff
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.exceptional_count
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.reflection_iff
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.reflected_one
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.sorted_exists
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.gives_exists
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.label_iff
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1\u20132"
+      lean: Rook.Local.label_count
       module: Solution
       status: proved

@@ -61,7 +61,7 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | §3, Thm 4.1 | Rook.Local.two_connected |
 | §3, Thm 4.1 | Rook.Local.one_lengths |
 | §3, Thm 4.1 | Rook.Local.two_lengths |
-| Section 3 | Rook.Local.sorted |
+| §3, Thm 4.1–2 | Rook.Local.sorted |
 | (9), Thm 6 | Rook.Tiles.conservation |
 | (9), Thm 6 | Rook.Tiles.forward_word |
 | (9), Thm 6 | Rook.Tiles.decompose |
@@ -94,3 +94,20 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | §3 | Rook.Census.sound |
 | §3 | Rook.Census.mixed |
 | §3 | Rook.Census.adjacent |
+| §3, Thm 4.1–2 | Rook.Local.ordered_connected |
+| §3, Thm 4.1–2 | Rook.Local.shift |
+| §3, Thm 4.1–2 | Rook.Local.sortable |
+| §3, Thm 4.1–2 | Rook.Local.no_twos |
+| §3, Thm 4.1–2 | Rook.Local.parallel_walk |
+| §3, Thm 4.1–2 | Rook.Local.preserve |
+| §3, Thm 4.1–2 | Rook.Local.equal_walk |
+| §3, Thm 4.1–2 | Rook.Local.escape |
+| §3, Thm 4.1–2 | Rook.Local.one_iff |
+| §3, Thm 4.1–2 | Rook.Local.exceptional_iff |
+| §3, Thm 4.1–2 | Rook.Local.exceptional_count |
+| §3, Thm 4.1–2 | Rook.Local.reflection_iff |
+| §3, Thm 4.1–2 | Rook.Local.reflected_one |
+| §3, Thm 4.1–2 | Rook.Local.sorted_exists |
+| §3, Thm 4.1–2 | Rook.Local.gives_exists |
+| §3, Thm 4.1–2 | Rook.Local.label_iff |
+| §3, Thm 4.1–2 | Rook.Local.label_count |
