@@ -1,17 +1,24 @@
 # Connected Components of Rook Equivalence Graphs
 
-Partial Lean formalization of [Jin Xu's preprint, v1](https://doi.org/10.5281/zenodo.25625320).
+Lean formalization of [Jin Xu's preprint, v1](https://doi.org/10.5281/zenodo.25625320).
 The problem concerns nonnegative root vectors of a prescribed multiset.
 Exchanges are allowed exactly when both words obey the rise bound.
 
 This comparison covers run factorization, lower bounds in arbitrary width
-and the mixed direct test. The [previous comparison](https://github.com/XenoAmess/rook-components-palomar/actions/runs/51772441245)
+and the mixed direct test, enumeration costs and the verification tables.
+It also checks padding, the board-to-word map and least-index repairs.
+The [previous comparison](https://github.com/XenoAmess/rook-components-palomar/actions/runs/51772441245)
 also covers the unrestricted reachability theorem, both short-run
 classifications, doubled-run enumeration and component orders.
 
 See [the statement index](targets.md) and Challenge.lean for exact scope.
 Run factorization includes the tuple bijection, component counts
 and component orders. Consecutive singletons give trivial factors.
+The finite census uses exact counts derived in Lean. It evaluates a
+recurrence for layouts with their even multiplicities and checks spanning
+lists and all cross-class edges for the five exceptional width-five profiles.
+The comparisons concern mathematical results. The Python implementations
+used for the original experiments are separate programs.
 Foundation.lean and Solution.lean consolidate the original proof modules and
 subsequent proofs, replacing file imports with a module header and public section.
 The Challenge contains statement placeholders for the comparison only.

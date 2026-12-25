@@ -119,10 +119,6 @@ def Lists (P : α → Prop) (l : List α) : Prop :=
   l.Nodup ∧ ∀ x, x ∈ l ↔ P x
 def Size (P : α → Prop) (s : Nat) : Prop :=
   ∃ l, Lists P l ∧ l.length = s
-def allWords : (n : Nat) → Nat → List (Word n)
-  | 0, _ => [fun i => Fin.elim0 i]
-  | n+1,b => (List.range b).flatMap fun a =>
-      (allWords n b).map fun t => Fin.cases (motive := fun _ => Nat) a t
 end Finite
 variable {n : Nat} {x y s t : Word n}
 open Finite
@@ -162,6 +158,18 @@ def Lengths (M : Nat) (c : Nat → Nat) (n : Nat) := ∃ x : Word n, Vertex M c 
 end Rook.Local
 namespace Rook.Tiles
 open Finite
+def Allowed (u : Code) := ∀ r ∈ u, r = 1 ∨ 3 ≤ r
+def Signature (d : Nat) (u : Code) := Allowed u ∧ u.sum ≤ d
+def Large (d : Nat) (u : Code) := Signature d u ∧ ∃ a t, u = a::t ∧ 3 ≤ a
+def bump : Code → Code
+  | [] => []
+  | a::t => (a+1)::t
+noncomputable def number (d : Nat) : Nat := by
+  classical
+  exact if h : ∃ b, Size (Signature d) b then Classical.choose h else 0
+end Rook.Tiles
+namespace Rook.Tiles
+open Finite
 def Steps (q d : Nat) : Code → Prop
   | [] => q = d
   | a::u => a ≤ q ∧ a < d ∧ Steps (a+1) d u
@@ -173,10 +181,6 @@ def drops (q : Nat) : Code → List (Nat × Nat)
   | a::u => if a < q then (a,q)::drops (a+1) u else drops (a+1) u
 def cover (i : Nat) (b : Nat × Nat) := decide (b.1 ≤ i ∧ i < b.2)
 variable {q d i a b : Nat} {u v : Code}
-def emit (q : Nat) : Code → Code
-  | [] => []
-  | 0::t => q::emit (q+1) t
-  | (r+1)::t => List.range' q (r+1) ++ List.range' q (r+1) ++ emit (q+(r+1)) t
 def part (b : Nat × Nat) : Code :=
   if b.2-b.1=2 then [1,1] else [b.2-b.1]
 def scan (q : Nat) (u : Code) := (drops q u).flatMap part
@@ -233,11 +237,22 @@ def lead : Code → Nat
   | 0::u => lead u + 1
   | (_+1)::_ => 0
 end Rook.Tiles
+namespace Rook.Tiles
+def candidates : Nat → Nat → List Code
+  | 0,_ => [[]]
+  | n+1,b => []::(List.range b).flatMap (fun a => (candidates n b).map (List.cons a))
+end Rook.Tiles
 namespace Rook.Census
 open Tiles
 def Bounds (q : Nat) : Code → Prop
   | [] => True
   | a::u => a ≤ q ∧ Bounds (a+1) u
+end Rook.Census
+namespace Rook.Census
+open Tiles
+def second (a b : Nat) : Code → Code → Bool
+  | x::u,y::v => if x=y then second a b u v else x==b && y==a && u==v
+  | _,_ => false
 end Rook.Census
 namespace Rook.Local
 open Short Finite
@@ -681,3 +696,279 @@ theorem run_linear (p : Plan B L H) (f : Global B u) (b : Nat) (t : Code) : runC
 def scanCost (B u : Code) := 2*u.length+2*B.length+runCost (parse B).1 0 u
 theorem linear (p : Plan B L H) (f : Global B u) : scanCost B u≤14*u.length := by sorry
 end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A B H u v : Code} {n d s t m : Nat} {L : List Code}
+def tree (s d : Nat) := ((List.range s).map (fun i => d^(i+1))).sum
+theorem candidate_size (s d : Nat) : (Tiles.candidates s d).length=tree s d+1 := by sorry
+theorem exact_bound (a : A≠[]) (p : Size (Part A) m) : m≤tree A.sum A.length := by sorry
+def attempts (d n : Nat) := n*n+n*d
+theorem moves_bound (a : Thick A) (p : Part A u) : attempts A.length u.length ≤ 2*(A.sum^2) := by sorry
+def job (s d : Nat) :=
+  (tree s d+1) * ((1+2*(s^2)) * ((tree s d+1)*(s+1)))
+def jobs (L : List Code) := (L.map (fun A => job A.sum A.length)).sum
+theorem job_bound (p : Plan B L H) (f : Global B u) (l : ∀ A∈L, A.sum≤s) : jobs L≤u.length*job s s := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+theorem two_loc : Size (Loc [2]) 2 := by sorry
+def family (r : Nat) := assemble (List.replicate r [2]) [1]
+theorem exponential (r : Nat) : (family r).sum=3*r+1 ∧ Size (Comps (family r)) (2^r) := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Local Finite
+variable {A B u v : Code} {n m k : Nat}
+def Scatter (v : Code) (k : Nat) (u : Code) := trim u=v ∧ u.count 0=k
+def layouts : Code → Nat
+  | [] => 1
+  | a::A => layouts A*choose (A.sum+a) a
+theorem arrangements (A : Code) : Size (Content A) (layouts A) := by sorry
+def fact : Nat → Nat
+  | 0 => 1
+  | n+1 => fact n*(n+1)
+theorem multinomial (A : Code) : layouts A*(A.map fact).prod=fact A.sum := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+variable {A : Code} {r m n : Nat}
+theorem dominant (h : m∈A) (e : m+r=A.sum) : layouts A≤A.sum^r := by sorry
+theorem balanced (r : Nat) : 2^r≤layouts [r,r] := by sorry
+theorem pair_arrangements (x : Word n) (b : Code) (p : ∀ k, freq b k=mult x (2*k)+mult x (2*k+1)) : Size (fun u : Code => ∀ k, u.count k=mult x (2*k)+mult x (2*k+1)) (layouts b) ∧ layouts b*(b.map fact).prod=fact n := by sorry
+def probes (n : Nat) := (List.finRange n).flatMap (fun i =>
+  (List.finRange n).map (Prod.mk i))
+theorem probe_count (n : Nat) : (probes n).length=n^2 := by sorry
+def trieVisits : Code → Nat
+  | [] => 0
+  | _::u => trieVisits u+1
+theorem trie_steps (u : Code) : trieVisits u=u.length := by sorry
+def trial (u : Code) := u.length+trieVisits u+2*(u.length-1)+u.length+u.length
+theorem quotient_work (S : Nat) (u : Code) : S*(probes u.length).length=S*u.length^2 ∧ S*(probes u.length).length*trial u≤S*u.length^2*(6*u.length) := by sorry
+end Rook.Runs
+namespace Rook.Runs
+open Rook.Insert Finite
+def firstFour : Word 4 := [0,0,1,2].get
+def otherFour : Word 4 := [0,1,2,0].get
+theorem four_words (x : Word 4) : (Legal x ∧ mult x=mult firstFour) ↔ (x=firstFour ∨ x=otherFour) := by sorry
+theorem isolated_four (x : Word 4) : (Walk Edge firstFour x ↔ x=firstFour) ∧ (Walk Edge otherFour x ↔ x=otherFour) := by sorry
+theorem conflict : swap (layout firstFour) 2 3=layout otherFour ∧ ¬capacity (joint (layout firstFour) 2 3) (mult firstFour) := by sorry
+end Rook.Runs
+namespace Rook.Stats
+open Rook.Insert Finite Runs
+def rootCount : Nat → Nat → Nat
+  | 0,_ => 1
+  | n+1,q => ((List.range (q+1)).map fun i => rootCount n (i+1)).sum
+theorem root_size (n q : Nat) : Size (fun u : Code => u.length=n ∧ Census.Bounds q u) (rootCount n q) := by sorry
+theorem root_rows : (List.range 13).map (fun i => rootCount (i+1) 0)= [1,2,5,14,42,132,429,1430,4862,16796,58786,208012,742900] := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Finite Runs
+def inc : Nat → Code → Code
+  | 0,[] => [1]
+  | 0,a::c => (a+1)::c
+  | i+1,[] => 0::inc i []
+  | i+1,a::c => a::inc i c
+def freeWays (f : Code) := (f.map Nat.succ).prod
+def motifs : Nat → Nat → Code → Nat
+  | 0,_,f => freeWays f
+  | 1,q,f => ((List.range (q+1)).map fun i => freeWays (inc i f)).sum
+  | n+2,q,f => ((List.range (q+1)).map fun i =>
+      motifs (n+1) i (inc i f)+motifs n (i+1) f).sum
+theorem layout_rows : (List.range 13).map (fun i => motifs i 0 [])= [1,2,4,10,27,76,221,656,1979,6048,18680,58206,182705] := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite Census
+variable {n q a i : Nat} {u v f : Code}
+abbrev Record := Code × (Nat → Nat)
+def half (u : Code) := u.map (fun a => a/2)
+def mass (u : Code) (i : Nat) := u.count (2*i)
+def FitsEven (f u : Code) (b : Nat → Nat) :=
+  ∀ i, mass u i≤b i ∧ b i≤mass u i+freq f i
+def View (n q : Nat) (f : Code) (z : Record) :=
+  ∃ u, u.length=n ∧ Bounds (2*q+1) u ∧ half u=z.1 ∧ FitsEven f u z.2
+def prepend (a : Nat) (z : Record) : Record := (a::z.1,z.2)
+def bump (a : Nat) (b : Nat → Nat) := fun i => b i + if i=a then 1 else 0
+def rise (a : Nat) (z : Record) : Record := (a::(a+1)::z.1,bump (a+1) z.2)
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite Census
+variable {n q a i : Nat} {u f : Code} {z : Record}
+def starts (z : Record) := z.1.headD 0
+def freeBranch (n a : Nat) (f : Code) (z : Record) :=
+  ∃ y, View n a (inc a f) y ∧ prepend a y=z
+def upBranch (n a : Nat) (f : Code) (z : Record) :=
+  n≠0 ∧ ∃ y, View (n-1) (a+1) f y ∧ rise a y=z
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Finite Runs Census
+variable {q n a : Nat} {f : Code}
+theorem view_count (n q : Nat) (f : Code) : Size (View n q f) (motifs n q f) := by sorry
+def ProfileLayout (n : Nat) (z : Record) :=
+  ∃ x : Word n, Legal x ∧ List.ofFn (layout x)=z.1 ∧ (fun i => mult x (2*i))=z.2
+theorem layout_size (n : Nat) : Size (ProfileLayout (n+1)) (motifs n 0 []) := by sorry
+theorem profile_layout_key {x y : Word n} : (layout x=layout y ∧ (fun i => mult x (2*i))=(fun i => mult y (2*i))) ↔ (layout x=layout y ∧ mult x=mult y) := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Local Finite
+variable {A : Code} {n M h r : Nat} {c : Nat → Nat}
+def cutClass (A : Code) (n : Nat) (C : Block) :=
+  Loc A C ∧ ∃ u, C u ∧ u.length=n
+def Cardinal (n M : Nat) (c : Nat → Nat) (r : Nat) :=
+  ∃ R : Word n → Option Index → Prop,
+    (∀ x, Vertex M c x → ∃ z, R x z) ∧
+    (∀ x y a b, Vertex M c x → Vertex M c y → R x a → R y b →
+      (Walk (Step M c) x y ↔ a=b)) ∧
+    Size (fun a => ∃ x, Vertex M c x ∧ R x a) r
+def TwoTag (c : Nat → Nat) (x : Word n) : Option Index → Prop
+  | none => ∀ p j, ¬Joint c x p j
+  | some z => ∃ p j, Joint c x p j ∧ p.val=z.1 ∧ suffix j=z.2
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Local Finite
+variable {A u : Code} {n M h r : Nat} {c : Nat → Nat}
+def singles (M : Nat) (c : Nat → Nat) (h : Nat) :=
+  1+(c 0-1-h)*(budget M c-(M-1)-h)
+def pieces (M : Nat) (c : Nat → Nat) (h : Nat) : Mode → Nat
+  | .ordinary => 1
+  | .single => singles M c h
+  | .reverse => singles M (mirror M c) h
+  | .joint => 1+((c 0-h)*(c 3-h) - if h=0 then 1 else 0)
+def sliceNum (A : Code) (h : Nat) :=
+  pieces (A.length-1) (freq A) h (mode (A.length-1) (freq A))
+def shortNum (A : Code) :=
+  ((List.range (A.sum-A.length+1)).map (sliceNum A)).sum
+noncomputable def classLen (C : Block) : Nat :=
+  open Classical in if h : ∃ u,C u then (Classical.choose h).length else 0
+theorem short_count (a : Thick A) (s : A.length≤4) : Size (Loc A) (shortNum A) := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite
+variable {A B u : Code}
+def heads (l : Code) (w : List Code) :=
+  l.flatMap (fun a => w.map (List.cons a))
+def boxes : Code → List Code
+  | [] => [[]]
+  | a::A => heads (List.range' 1 a) (boxes A)
+def contentOf (d : Nat) (u : Code) := (List.range d).map (fun i => u.count i)
+def boxNum (A : Code) := ((boxes A).map coreCount).sum
+theorem part_count (A : Code) : Size (Part A) (boxNum A) := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Runs Finite
+theorem partition0 : Size (Loc [3,2,2,2,2]) 23 := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Runs Finite
+theorem partition1 : Size (Loc [2,3,2,2,2]) 17 := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Runs Finite
+theorem partition2 : Size (Loc [2,2,3,2,2]) 17 := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Runs Finite
+theorem partition3 : Size (Loc [2,2,2,3,2]) 17 := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Runs Finite
+theorem partition4 : Size (Loc [2,2,2,2,3]) 23 := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite
+variable {A : Code} {d b s : Nat}
+def tuples (b : Nat) : Nat → List Code
+  | 0 => [[]]
+  | d+1 => heads (List.range' 2 (b-1)) (tuples b d)
+def domain (b s d : Nat) := (tuples b d).filter (fun A => A.sum≤s)
+theorem domain_lists (b s d : Nat) : Lists (fun A => A.length=d ∧ (∀ i∈A, 2≤i ∧ i≤b) ∧ A.sum≤s) (domain b s d) := by sorry
+def cuts (A : Code) := (List.range A.length).flatMap (fun i =>
+  ([1,2] : Code).filterMap (fun k =>
+    if 0<i ∧ i+k<A.length ∧ (A.drop i).take k=List.replicate k 2 then some (i,k) else none))
+theorem cuts_list (A : Code) : Lists (fun z : Index => 0<z.1 ∧ z.1+z.2<A.length ∧ (z.2=1 ∨ z.2=2) ∧ (A.drop z.1).take z.2=List.replicate z.2 2) (cuts A) := by sorry
+def testSet (d : Nat) := (domain 3 13 d).filter (fun A => !(cuts A).isEmpty)
+def shortRow (d : Nat) :=
+  let l := domain 6 15 d
+  (l.length,(l.map boxNum).sum,(l.map shortNum).sum)
+def wideRow (d : Nat) :=
+  let l := testSet d
+  (l.length,(l.map (fun A => (cuts A).length)).sum,(l.map boxNum).sum)
+theorem short_rows : [1,2,3,4].map shortRow= [(5,20,20),(25,3341,175),(115,371165,1476),(270,1152708,6442)] := by sorry
+theorem wide_rows : [5,6].map wideRow=[(25,61,14975),(7,39,3275)] := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite
+variable {A B H : Code} {L : List Code}
+theorem double_count (a : Doubled A) : Size (Loc A) (Tiles.number A.length) := by sorry
+def localNum (A : Code) :=
+  if A.length≤4 then shortNum A else
+  if A.sum=10 then 16 else
+  if freq A 0=3 ∨ freq A 4=3 then 23 else 17
+theorem runs_small (a : Thick A) (l : A.sum≤11) : Size (Loc A) (localNum A) := by sorry
+def componentNum (A : Code) := ((parse A).1.map localNum).prod
+theorem profile_count (p : Positive A) (e : A≠[]) (s : A.sum≤13) : Size (Comps A) (componentNum A) := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite
+variable {n : Nat} {A u : Code}
+def more : Code → Code
+  | [] => []
+  | a::A => (a+1)::A
+def profiles : Nat → List Code
+  | 0 => [[1]]
+  | n+1 => (profiles n).map (List.cons 1) ++ (profiles n).map more
+theorem profile_lists (n : Nat) : Lists (fun A => Positive A ∧ A.sum=n+1) (profiles n) := by sorry
+theorem profiled (l : u.length=n+1) (b : Census.Bounds 0 u) : ∃ A∈profiles n, Global A u := by sorry
+theorem profile_uniq {B : Code} (p : Positive A) (q : Positive B) (v : Global A u) (w : Global B u) : A=B := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite
+variable {n : Nat} {A u : Code}
+def supportedCase (A : Code) :=
+  (parse A).1.all (fun B => decide (B.length≤4) || B.all (fun i => i==2))
+theorem supported_iff (A : Code) : supportedCase A=true ↔ ∀ B∈(parse A).1, Direct B := by sorry
+theorem direct_agreement (p : Positive A) (e : A≠[]) (s : supportedCase A=true) {v : Code} (f : Global A u) (g : Global A v) : Walk (G A) u v ↔ classify A u=classify A v := by sorry
+def censusRow (n : Nat) :=
+  let ps := profiles n
+  let cc := ps.map componentNum
+  [rootCount (n+1) 0,ps.length,motifs n 0 [],cc.sum,cc.countP (fun a => a>1),
+    cc.max?.getD 0,((ps.filter supportedCase).map highCount).sum]
+theorem census_exact (n : Nat) (b : n+1≤13) : ∀ A∈profiles n, Size (Global A) (highCount A) ∧ Size (Comps A) (componentNum A) := by sorry
+theorem complete_rows : (List.range 13).map censusRow=[ [1,1,1,1,0,1,1], [2,2,2,2,0,1,2], [5,4,4,4,0,1,5], [14,8,10,9,1,2,14], [42,16,27,21,4,3,42], [132,32,76,50,12,4,132], [429,64,221,120,31,5,429], [1430,128,656,290,74,6,1430], [4862,256,1979,704,168,9,4862], [16796,512,6048,1716,369,12,16796], [58786,1024,18680,4195,792,16,58786], [208012,2048,58206,10279,1672,22,208012], [742900,4096,182705,25230,3487,29,740956]] := by sorry
+end Rook.Stats
+namespace Rook.Stats
+open Rook.Insert Runs Finite
+def totalRows (l : List (Nat × Nat × Nat)) :=
+  ((l.map Prod.fst).sum,(l.map fun a => a.2.1).sum,(l.map fun a => a.2.2).sum)
+theorem short_totals : totalRows ([1,2,3,4].map shortRow)=(415,1527234,8113) := by sorry
+theorem wide_totals : totalRows ([5,6].map wideRow)=(32,100,18250) := by sorry
+theorem short_exact {d : Nat} (s : d≤4) (A : Code) (h : A∈domain 6 15 d) : Size (Part A) (boxNum A) ∧ Size (Loc A) (shortNum A) := by sorry
+theorem wide_exact (d : Nat) (A : Code) : A∈testSet d ↔ A.length=d ∧ (∀ i∈A, 2≤i ∧ i≤3) ∧ A.sum≤13 ∧ ∃ z : Index, 0<z.1 ∧ z.1+z.2<A.length ∧ (z.2=1 ∨ z.2=2) ∧ (A.drop z.1).take z.2=List.replicate z.2 2 := by sorry
+theorem table_meaning (n : Nat) (s : n+1≤13) : Size (fun u : Code => u.length=n+1 ∧ Census.Bounds 0 u) (rootCount (n+1) 0) ∧ Lists (fun A => Positive A ∧ A.sum=n+1) (profiles n) ∧ Size (ProfileLayout (n+1)) (motifs n 0 []) ∧ (∀ A∈profiles n, Size (Global A) (highCount A) ∧ Size (Comps A) (componentNum A)) ∧ (∀ A∈profiles n, supportedCase A=true → ∀ u v, Global A u → Global A v → (Walk (G A) u v ↔ classify A u=classify A v)) := by sorry
+end Rook.Stats
+namespace Rook.Model
+variable {n : Nat} {x y h : Word n}
+def Board (h : Word n) := ∀ i j, j.val=i.val+1 → h i≤h j
+def Bounded (h : Word n) := ∀ i, h i≤i.val
+def complement (h : Word n) : Word n := fun i => i.val-h i
+def signed (h : Word n) : Fin n → Int := fun i => (i.val : Int)-h i
+def pad (p : Nat) (h : Word n) : Word (p+n) := Fin.addCases (fun _ => 0) h
+theorem padding (p : Nat) (h : Word n) : (∀ i : Fin p, signed (pad p h) (i.castAdd n)=i.val) ∧ (∀ i : Fin n, signed (pad p h) (i.natAdd p)=signed h i+p) := by sorry
+theorem pad_ok (p : Nat) (b : Board h) (l : ∀ i, h i≤p) : Board (pad p h) ∧ Bounded (pad p h) := by sorry
+theorem pad_exists (b : Board h) : ∃ p, Board (pad p h) ∧ Bounded (pad p h) := by sorry
+theorem board_word (b : Board h) (l : Bounded h) : Legal (complement h) ∧ complement (complement h)=h := by sorry
+theorem word_board (f : Legal x) : Board (complement x) ∧ Bounded (complement x) ∧ complement (complement x)=x := by sorry
+def Transfer (h k : Word n) :=
+  ∃ i j, h i≠k i ∧ h j≠k j ∧ i≠j ∧ h i+h j=k i+k j ∧
+    ∀ a, a≠i → a≠j → h a=k a
+theorem transfer (l : Legal x) (r : Legal y) (e : mult x=mult y) : Edge x y ↔ Transfer (complement x) (complement y) := by sorry
+end Rook.Model
+namespace Rook
+variable {n : Nat}
+def First (P : Fin n → Prop) (i : Fin n) := P i ∧ ∀ k, P k → i.val≤k.val
+theorem first_pos (P : Fin n → Prop) (f : ∃ i, P i) : ∃ i, First P i := by sorry
+theorem first_eq {P : Fin n → Prop} {i j : Fin n} (h : First P i) (k : First P j) : i=j := by sorry
+def FixStep (P : Fin n → Nat → Prop) (x y : Word n) := Edge x y ∧
+  ∃ i a j, First (fun k => ¬P k (x k)) i ∧ P i a ∧
+    First (fun k => x k=a ∧ ¬demands P k a) j ∧ y=swap x i j
+theorem unique_fix {s x y z : Word n} {P : Fin n → Nat → Prop} (sub : ∀ i a, P i a → permits s i a) (hx : layout x=s) (l : FixStep P x y) (r : FixStep P x z) : y=z := by sorry
+theorem least_repair (s : Word n) (P : Fin n → Nat → Prop) (sub : ∀ i a, P i a → permits s i a) (x : Word n) (hx : layout x = s) (lx : Legal x) (cap : capacity P (mult x)) : ∃ y, Walk (FixStep P) x y ∧ mult y = mult x ∧ ∀ k, P k (y k) := by sorry
+end Rook

@@ -67,3 +67,62 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | Cor 7 | Rook.Runs.local_linear |
 | Cor 7 | Rook.Runs.run_linear |
 | Cor 7 | Rook.Runs.linear |
+| Section 6 | Rook.Runs.arrangements |
+| Section 6 | Rook.Runs.multinomial |
+| Section 6 | Rook.Runs.dominant |
+| Section 6 | Rook.Runs.balanced |
+| Section 6 | Rook.Runs.pair_arrangements |
+| Section 6 | Rook.Runs.probe_count |
+| Section 6 | Rook.Runs.trie_steps |
+| Section 6 | Rook.Runs.quotient_work |
+| Section 6 | Rook.Runs.four_words |
+| Section 6 | Rook.Runs.isolated_four |
+| Section 6 | Rook.Runs.conflict |
+| §2 | Rook.Runs.candidate_size |
+| §2 | Rook.Runs.exact_bound |
+| §2 | Rook.Runs.moves_bound |
+| §2 | Rook.Runs.job_bound |
+| §2 | Rook.Runs.two_loc |
+| §2 | Rook.Runs.exponential |
+| §7 | Rook.Stats.root_size |
+| §7 | Rook.Stats.view_count |
+| §7 | Rook.Stats.layout_size |
+| §7 | Rook.Stats.profile_layout_key |
+| §7 | Rook.Stats.short_count |
+| §7 | Rook.Stats.part_count |
+| §7 | Rook.Stats.partition0 |
+| §7 | Rook.Stats.partition1 |
+| §7 | Rook.Stats.partition2 |
+| §7 | Rook.Stats.partition3 |
+| §7 | Rook.Stats.partition4 |
+| §7 | Rook.Stats.domain_lists |
+| §7 | Rook.Stats.cuts_list |
+| §7 | Rook.Stats.short_rows |
+| §7 | Rook.Stats.double_count |
+| §7 | Rook.Stats.runs_small |
+| §7 | Rook.Stats.profile_count |
+| §7 | Rook.Stats.profile_lists |
+| §7 | Rook.Stats.profiled |
+| §7 | Rook.Stats.profile_uniq |
+| §7 | Rook.Stats.supported_iff |
+| §7 | Rook.Stats.direct_agreement |
+| §7 | Rook.Stats.census_exact |
+| §7 | Rook.Stats.complete_rows |
+| §7 | Rook.Stats.short_totals |
+| §7 | Rook.Stats.short_exact |
+| §7 | Rook.Stats.wide_exact |
+| §7 | Rook.Stats.table_meaning |
+| Section 1 | Rook.Model.padding |
+| Section 1 | Rook.Model.pad_ok |
+| Section 1 | Rook.Model.pad_exists |
+| Section 1 | Rook.Model.board_word |
+| Section 1 | Rook.Model.word_board |
+| Section 1 | Rook.Model.transfer |
+| Section 6 | Rook.first_pos |
+| Section 6 | Rook.least_repair |
+| Section 6 | Rook.unique_fix |
+| §7 | Rook.Stats.root_rows |
+| §7 | Rook.Stats.layout_rows |
+| §7 | Rook.Stats.wide_rows |
+| §7 | Rook.Stats.wide_totals |
+| Section 6 | Rook.first_eq |
