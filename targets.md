@@ -1,0 +1,44 @@
+# Proof targets
+
+[Preprint v1](https://doi.org/10.5281/zenodo.25625320)
+
+The declarations below include intermediate lemmas. The full scope is the type of each declaration in Challenge.lean. A target in a section does not certify the whole section.
+
+| Paper location | Name |
+|---|---|
+| Lemma 11 | Rook.box |
+| Thm 12 | Rook.mult_swap |
+| Thm 12 | Rook.capacity_of |
+| Thm 12 | Rook.repair |
+| Lemma 11 | Rook.fibre |
+| Thm 12 | Rook.joint_iff |
+| Thm 12 | Rook.project |
+| Thm 12 | Rook.lift |
+| Thm 12 | Rook.components |
+| Thm 12 | Rook.address_iff |
+| Lemma 3 | Rook.Barrier.cross |
+| Lemma 3 | Rook.Barrier.pin |
+| Lemma 3 | Rook.Barrier.step |
+| Lemma 3 | Rook.Barrier.frozen |
+| Thm 4, fixed content | Rook.Short.trade |
+| Thm 4, fixed content | Rook.Short.stuck_crossed |
+| Thm 4, fixed content | Rook.Short.locked_of_crossed |
+| Thm 4, fixed content | Rook.Short.locked_swap |
+| Thm 4, fixed content | Rook.Short.crossed_of_locked |
+| Thm 4, fixed content | Rook.Short.sort |
+| §7 | Rook.Examples.trap_moves |
+| Lemma 1 | Rook.frozen |
+| Lemma 1 | Rook.no_return |
+| Thm 6 | Rook.Tiles.invariant |
+| Thm 6 | Rook.Tiles.norm |
+| Thm 6 | Rook.Tiles.tiles_iff |
+| Thm 6 | Rook.Tiles.mass |
+| Thm 6 | Rook.Tiles.fixed_width |
+| Thm 2 | Rook.Tail.trade_to |
+| Example 9 | Rook.Examples.exact0 |
+| Example 9 | Rook.Examples.exact1 |
+| Example 9 | Rook.Examples.exact2 |
+| Example 9 | Rook.Examples.exact3 |
+| Example 9 | Rook.Examples.exact4 |
+| Example 10 | Rook.Examples.exact5 |
+| Example 10 | Rook.Examples.exact6 |

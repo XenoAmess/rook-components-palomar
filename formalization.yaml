@@ -1,0 +1,196 @@
+version: "v0.4"
+project:
+  name: Connected Components of Rook Equivalence Graphs
+  description: >-
+    Classify connected components of nonnegative root words with given
+    multiplicities under legal exchanges. The general reachability test
+    uses a quotient by pairs of values.
+  authors: [Jin Xu]
+  responsible_maintainers: [Jin Xu]
+  license: MIT
+repository:
+  role: substantive-development
+classification:
+  arxiv: [math.CO]
+  msc2020: [05A05, 05A15, 05C40]
+sources:
+  - title: Connected Components of Rook Equivalence Graphs
+    type: article
+    id: 10.5281/zenodo.25625320
+    location: https://doi.org/10.5281/zenodo.25625320
+    relationship: formalizes
+    authors: [Jin Xu]
+    note: The solution consolidates the proof modules published with version 1.
+status:
+  scope: >-
+    Partial formalization. Rook.components is the unrestricted paired
+    reachability criterion. Further results include the singleton boundary,
+    fixed positions, width-four fixed-content sorting, abstract tiling
+    normalization, tail exchanges and finite examples.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+    - method: agent
+      models: [GPT-6]
+      framework: OpenAI Codex
+      tool_setup: >-
+        OpenAI Codex assisted with mathematical research, proofs, programming,
+        writing and verification. The project uses Lean 4.37.1 and Std.
+fidelity:
+  divergences: >-
+    Positions are zero-based. The general test uses sets of reachable layouts.
+    The tile result concerns abstract moves. Full run factorization, variable
+    capacities, word-to-tile correspondence and enumeration remain outside this
+    comparison. Computational checks are separate from proofs.
+review:
+  status: agent-reviewed
+  notes: Local compilation, dependency and axiom checks, and statement alignment by OpenAI Codex.
+alignment:
+  namespace: Rook
+  statements:
+    - source: "Lemma 11"
+      lean: Rook.box
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.mult_swap
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.capacity_of
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.repair
+      module: Solution
+      status: proved
+    - source: "Lemma 11"
+      lean: Rook.fibre
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.joint_iff
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.project
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.lift
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.components
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.address_iff
+      module: Solution
+      status: proved
+    - source: "Lemma 3"
+      lean: Rook.Barrier.cross
+      module: Solution
+      status: proved
+    - source: "Lemma 3"
+      lean: Rook.Barrier.pin
+      module: Solution
+      status: proved
+    - source: "Lemma 3"
+      lean: Rook.Barrier.step
+      module: Solution
+      status: proved
+    - source: "Lemma 3"
+      lean: Rook.Barrier.frozen
+      module: Solution
+      status: proved
+    - source: "Thm 4, fixed content"
+      lean: Rook.Short.trade
+      module: Solution
+      status: proved
+    - source: "Thm 4, fixed content"
+      lean: Rook.Short.stuck_crossed
+      module: Solution
+      status: proved
+    - source: "Thm 4, fixed content"
+      lean: Rook.Short.locked_of_crossed
+      module: Solution
+      status: proved
+    - source: "Thm 4, fixed content"
+      lean: Rook.Short.locked_swap
+      module: Solution
+      status: proved
+    - source: "Thm 4, fixed content"
+      lean: Rook.Short.crossed_of_locked
+      module: Solution
+      status: proved
+    - source: "Thm 4, fixed content"
+      lean: Rook.Short.sort
+      module: Solution
+      status: proved
+    - source: "\u00a77"
+      lean: Rook.Examples.trap_moves
+      module: Solution
+      status: proved
+    - source: "Lemma 1"
+      lean: Rook.frozen
+      module: Solution
+      status: proved
+    - source: "Lemma 1"
+      lean: Rook.no_return
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.invariant
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.norm
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.tiles_iff
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.mass
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.fixed_width
+      module: Solution
+      status: proved
+    - source: "Thm 2"
+      lean: Rook.Tail.trade_to
+      module: Solution
+      status: proved
+    - source: "Example 9"
+      lean: Rook.Examples.exact0
+      module: Solution
+      status: proved
+    - source: "Example 9"
+      lean: Rook.Examples.exact1
+      module: Solution
+      status: proved
+    - source: "Example 9"
+      lean: Rook.Examples.exact2
+      module: Solution
+      status: proved
+    - source: "Example 9"
+      lean: Rook.Examples.exact3
+      module: Solution
+      status: proved
+    - source: "Example 9"
+      lean: Rook.Examples.exact4
+      module: Solution
+      status: proved
+    - source: "Example 10"
+      lean: Rook.Examples.exact5
+      module: Solution
+      status: proved
+    - source: "Example 10"
+      lean: Rook.Examples.exact6
+      module: Solution
+      status: proved

@@ -1,0 +1,24 @@
+name: Palomar mechanical preflight
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Frozen proof commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  palomar-preflight:
+    if: ${{ inputs.commit == github.sha }}
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@b3d78093e93301e243d36678236afbfa3bced66a
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: b3d78093e93301e243d36678236afbfa3bced66a
+      request_id: rookpre001
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
