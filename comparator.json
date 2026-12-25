@@ -57,7 +57,22 @@
     "Rook.Local.two_connected",
     "Rook.Local.one_lengths",
     "Rook.Local.two_lengths",
-    "Rook.Local.sorted"
+    "Rook.Local.sorted",
+    "Rook.Tiles.conservation",
+    "Rook.Tiles.forward_word",
+    "Rook.Tiles.decompose",
+    "Rook.Tiles.drops_tile",
+    "Rook.Tiles.drops_zero",
+    "Rook.Tiles.drops_unique",
+    "Rook.Tiles.inverse",
+    "Rook.Tiles.edit_step",
+    "Rook.Tiles.move_raw",
+    "Rook.Tiles.edges",
+    "Rook.Tiles.scan_emit",
+    "Rook.Tiles.scan_iff",
+    "Rook.Tiles.possible",
+    "Rook.Tiles.counted",
+    "Rook.Tiles.coefficients"
   ],
   "permitted_axioms": [
     "propext",

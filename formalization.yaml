@@ -27,7 +27,8 @@ status:
     reachability criterion. Further results include the singleton boundary,
     fixed positions, width-four fixed-content sorting, abstract tiling
     normalization, tail exchanges, the Johnson product, component sizes by layout,
-    short runs on one or two values, and finite examples.
+    short runs on one or two values, doubled runs including raw edits,
+    the component-count recurrence, and finite examples.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -42,8 +43,9 @@ automation:
 fidelity:
   divergences: >-
     Positions are zero-based. The general test uses sets of reachable layouts.
-    The tile result concerns abstract moves. Full run factorization, variable
-    capacities, word-to-tile correspondence and enumeration remain outside this
+    Doubled words use lists and half-open intervals. The rational series
+    is expressed by all coefficient equalities. Full run factorization,
+    variable capacities and weighted enumeration remain outside this
     comparison. Computational checks are separate from proofs.
 review:
   status: agent-reviewed
@@ -273,5 +275,65 @@ alignment:
       status: proved
     - source: "Section 3"
       lean: Rook.Local.sorted
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.conservation
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.forward_word
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.decompose
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.drops_tile
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.drops_zero
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.drops_unique
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.inverse
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.edit_step
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.move_raw
+      module: Solution
+      status: proved
+    - source: "(9), Thm 6"
+      lean: Rook.Tiles.edges
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.scan_emit
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.scan_iff
+      module: Solution
+      status: proved
+    - source: "Thm 6"
+      lean: Rook.Tiles.possible
+      module: Solution
+      status: proved
+    - source: "Thm 8, (10)"
+      lean: Rook.Tiles.counted
+      module: Solution
+      status: proved
+    - source: "Thm 8, (10)"
+      lean: Rook.Tiles.coefficients
       module: Solution
       status: proved

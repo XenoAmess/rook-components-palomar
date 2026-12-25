@@ -62,3 +62,18 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | §3, Thm 4.1 | Rook.Local.one_lengths |
 | §3, Thm 4.1 | Rook.Local.two_lengths |
 | Section 3 | Rook.Local.sorted |
+| (9), Thm 6 | Rook.Tiles.conservation |
+| (9), Thm 6 | Rook.Tiles.forward_word |
+| (9), Thm 6 | Rook.Tiles.decompose |
+| (9), Thm 6 | Rook.Tiles.drops_tile |
+| (9), Thm 6 | Rook.Tiles.drops_zero |
+| (9), Thm 6 | Rook.Tiles.drops_unique |
+| (9), Thm 6 | Rook.Tiles.inverse |
+| (9), Thm 6 | Rook.Tiles.edit_step |
+| (9), Thm 6 | Rook.Tiles.move_raw |
+| (9), Thm 6 | Rook.Tiles.edges |
+| Thm 6 | Rook.Tiles.scan_emit |
+| Thm 6 | Rook.Tiles.scan_iff |
+| Thm 6 | Rook.Tiles.possible |
+| Thm 8, (10) | Rook.Tiles.counted |
+| Thm 8, (10) | Rook.Tiles.coefficients |

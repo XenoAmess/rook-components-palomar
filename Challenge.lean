@@ -358,3 +358,102 @@ theorem two_lengths (a : 2 ≤ c 0) (b : 2 ≤ c 1) :
 theorem one_lengths (a : 2 ≤ c 0) :
     Size (Lengths 0 c) (1 + (c 0 - 1)) := by sorry
 end Rook.Local
+
+-- Series
+namespace Rook.Tiles
+open Finite
+def Allowed (u : Code) := ∀ r ∈ u, r = 1 ∨ 3 ≤ r
+def Signature (d : Nat) (u : Code) := Allowed u ∧ u.sum ≤ d
+def Large (d : Nat) (u : Code) := Signature d u ∧ ∃ a t, u = a::t ∧ 3 ≤ a
+def bump : Code → Code
+  | [] => []
+  | a::t => (a+1)::t
+noncomputable def number (d : Nat) : Nat := by
+  classical
+  exact if h : ∃ b, Size (Signature d) b then Classical.choose h else 0
+theorem coefficients :
+    number 0 = 1 ∧ number 1 = 2 ∧ number 2 = 3 ∧
+    ∀ d, number (d+3) + number (d+1) = 2 * number (d+2) + number d := by sorry
+end Rook.Tiles
+
+-- Encoding
+namespace Rook.Tiles
+open Finite
+def Steps (q d : Nat) : Code → Prop
+  | [] => q = d
+  | a::u => a ≤ q ∧ a < d ∧ Steps (a+1) d u
+def Double (q d : Nat) (u : Code) :=
+  q ≤ d ∧ Steps q d u ∧ (∀ i ∈ u, q ≤ i) ∧ ∀ i, u.count i ≤ 2
+def hit (q i : Nat) := if i < q then 1 else 0
+def drops (q : Nat) : Code → List (Nat × Nat)
+  | [] => []
+  | a::u => if a < q then (a,q)::drops (a+1) u else drops (a+1) u
+def cover (i : Nat) (b : Nat × Nat) := decide (b.1 ≤ i ∧ i < b.2)
+variable {q d i a b : Nat} {u v : Code}
+theorem conservation (h : Double q d u) (lo : q ≤ i) (hi : i < d) :
+    u.count i = 1 + (drops q u).countP (cover i) ∧ (drops q u).countP (cover i) ≤ 1 := by sorry
+def emit (q : Nat) : Code → Code
+  | [] => []
+  | 0::t => q::emit (q+1) t
+  | (r+1)::t => List.range' q (r+1) ++ List.range' q (r+1) ++ emit (q+(r+1)) t
+theorem forward_word (q : Nat) (t : Code) : Double q (q+width t) (emit q t) := by sorry
+theorem decompose (s : Double q d u) : ∃ t, emit q t = u ∧ q + width t = d := by sorry
+theorem drops_tile (q r : Nat) (u : Code) :
+    drops q (emit q ((r+1)::u)) =
+      (q,q+(r+1)) :: drops (q+(r+1)) (emit (q+(r+1)) u) := by sorry
+theorem drops_zero (q : Nat) (u : Code) :
+    drops q (emit q (0::u)) = drops (q+1) (emit (q+1) u) := by sorry
+theorem drops_unique (wu : width u = width v)
+    (e : drops q (emit q u) = drops q (emit q v)) : u = v := by sorry
+def part (b : Nat × Nat) : Code :=
+  if b.2-b.1=2 then [1,1] else [b.2-b.1]
+def scan (q : Nat) (u : Code) := (drops q u).flatMap part
+theorem scan_emit (q : Nat) (u : Code) : scan q (emit q u) = sig u := by sorry
+end Rook.Tiles
+
+-- Moves
+namespace Rook.Tiles
+open Finite
+inductive Raw : Code → Code → Prop where
+  | change {x y : Nat} (h : x ≠ y) (t : Code) : Raw (x::t) (y::t)
+  | swap {x y : Nat} (h : x ≠ y) (m t : Code) :
+      Raw (x::(m++y::t)) (y::(m++x::t))
+  | keep (a : Nat) {u v} : Raw u v → Raw (a::u) (a::v)
+def Edit (d : Nat) (u v : Code) := Double 0 d u ∧ Double 0 d v ∧ Raw u v
+def Good (q d : Nat) (u : Code) :=
+  Steps q d u ∧ ∀ i, u.count i + hit q i ≤ 2
+variable {q d x y a b : Nat} {u v m t : Code}
+abbrev Events := List (Nat × Nat)
+inductive Step : Events → Events → Prop where
+  | shift (y x : Nat) (lt : y < x) (l : Events) :
+      Step ((y+1,x+1)::l) ((y,x)::l)
+  | bisect (y : Nat) (l : Events) :
+      Step ((y,y+2)::l) ((y,y+1)::(y+1,y+2)::l)
+  | rev {u v : Events} : Step u v → Step v u
+  | keep (k : Nat × Nat) {u v : Events} : Step u v → Step (k::u) (k::v)
+theorem edit_step (r : Raw u v) (gu : Good q d u) (gv : Good q d v) :
+    Step (drops q u) (drops q v) := by sorry
+theorem move_raw (e : Move u v) (q : Nat) :
+    emit q u = emit q v ∨ Raw (emit q u) (emit q v) := by sorry
+theorem scan_iff (du : Double 0 d u) (dv : Double 0 d v) :
+    Walk (Edit d) u v ↔ scan 0 u = scan 0 v := by sorry
+theorem possible (s : Code) (d : Nat) :
+    Signature d s ↔ ∃ u, Double 0 d u ∧ scan 0 u = s := by sorry
+theorem counted (d : Nat) :
+    Size (fun s => ∃ u, Double 0 d u ∧ scan 0 u = s) (number d) := by sorry
+end Rook.Tiles
+
+-- Packing
+namespace Rook.Tiles
+def Valid (d : Nat) : Nat → Events → Prop
+  | q, [] => q ≤ d
+  | q, (a,b)::l => q ≤ a ∧ a < b ∧ Valid d b l
+def pack (d : Nat) : Nat → Events → Code
+  | q, [] => List.replicate (d-q) 0
+  | q, (a,b)::l => List.replicate (a-q) 0 ++ (b-a)::pack d b l
+variable {q d : Nat} {u v : Code} {l k : Events}
+theorem inverse (w : q+width u=d) :
+    Valid d q (drops q (emit q u)) ∧ pack d q (drops q (emit q u)) = u := by sorry
+theorem edges (hu : width u=d) (hv : width v=d) :
+    Move u v ∧ u ≠ v ↔ Edit d (emit 0 u) (emit 0 v) := by sorry
+end Rook.Tiles

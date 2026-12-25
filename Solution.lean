@@ -2314,3 +2314,882 @@ theorem one_lengths (a : 2 ≤ c 0) :
   exact ⟨n-1,by omega,by omega⟩
 
 end Rook.Local
+
+-- Series
+namespace Rook.Tiles
+open Finite
+
+def Allowed (u : Code) := ∀ r ∈ u, r = 1 ∨ 3 ≤ r
+
+def Signature (d : Nat) (u : Code) := Allowed u ∧ u.sum ≤ d
+
+theorem sig_allowed (u : Code) : Allowed (sig u) := by
+  induction u with
+  | nil => simp [Allowed,sig]
+  | cons r t ih =>
+    unfold Allowed at *
+    match r with
+    | 0 | 1 | 2 | _+3 => simp [sig];exact ih
+
+theorem pad (u : Code) (h : Allowed u) (n : Nat) :
+    sig (u ++ List.replicate n 0) = u ∧
+    width (u ++ List.replicate n 0) = u.sum + n := by
+  induction u with
+  | nil =>
+    clear h
+    induction n with
+    | zero => simp [sig,width]
+    | succ n ih =>
+      simp [width,List.replicate_succ] at *
+      obtain ⟨a,b⟩ := ih
+      simp [a,b,Nat.add_comm]
+  | cons r u ih =>
+    have e := h r (.head _)
+    obtain ⟨a,b⟩ := ih (fun x hx => h x (.tail _ hx))
+    match r with
+    | 0 | 2 => omega
+    | 1 | _+3 => simp [sig,width,a,b] <;> omega
+
+theorem realized (u : Code) (d : Nat) :
+    Signature d u ↔ ∃ v, width v = d ∧ sig v = u := by
+  constructor
+  · rintro ⟨a,b⟩
+    obtain ⟨s,w⟩ := pad u a (d-u.sum)
+    exact ⟨_,w.trans (by omega),s⟩
+  rintro ⟨v,rfl,rfl⟩
+  exact ⟨sig_allowed v, by have := mass v; omega⟩
+
+def Large (d : Nat) (u : Code) := Signature d u ∧ ∃ a t, u = a::t ∧ 3 ≤ a
+
+theorem add_head {a d n : Nat} (s : Size (Signature d) n) :
+    Size (fun u => ∃ v, Signature d v ∧ a::v = u) n :=
+  s.image (List.cons a) (by simp)
+
+theorem split_sig {d b m : Nat} (s : Size (Signature d) b) (g : Size (Large (d+1)) m) :
+    Size (Signature (d+1)) (1+b+m) := by
+  have left := union (singleton ([] : Code)) (add_head (a := 1) s)
+    (by rintro _ rfl ⟨v,_,e⟩; contradiction)
+  apply (union left g (by
+    rintro u (rfl|⟨t,_,rfl⟩) ⟨_,a,v,e,h⟩
+    · contradiction
+    · simp at e; omega)).congr
+  intro u
+  constructor
+  · rintro ((rfl|⟨t,⟨a,b⟩,rfl⟩)|h)
+    · simp [Signature,Allowed]
+    · unfold Allowed at a
+      exact ⟨by simp [Allowed];exact a,by simp; omega⟩
+    · exact h.1
+  intro h
+  cases u with
+  | nil => exact .inl (.inl rfl)
+  | cons x t =>
+    rcases h.1 x (.head _) with rfl|big
+    · have := h.2
+      simp at this
+      exact .inl (.inr ⟨t,⟨fun r hr => h.1 r (.tail _ hr),by omega⟩,rfl⟩)
+    exact .inr ⟨h,x,t,rfl,big⟩
+
+def bump : Code → Code
+  | [] => []
+  | a::t => (a+1)::t
+
+theorem split_large {d b m : Nat} (s : Size (Signature d) b) (g : Size (Large (d+2)) m) :
+    Size (Large (d+3)) (b+m) := by
+  have right := g.image bump (by
+    rintro _ ⟨_,a,u,rfl,_⟩ _ ⟨_,b,v,rfl,_⟩ e
+    simpa [bump] using e)
+  apply (union (add_head (a := 3) s) right (by
+    rintro u ⟨v,_,rfl⟩ ⟨_,⟨_,a,w,rfl,g⟩,e⟩
+    simp [bump] at e
+    omega)).congr
+  intro u
+  constructor
+  · rintro (⟨v,⟨a,b⟩,rfl⟩|⟨_,⟨⟨c,e⟩,x,v,rfl,h⟩,rfl⟩)
+    · unfold Allowed at a
+      exact ⟨⟨by simp [Allowed];exact a,by simp;omega⟩,3,v,rfl,by omega⟩
+    simp [Allowed] at c
+    simp at e
+    exact ⟨⟨by simp [Allowed,bump];exact ⟨.inr (by omega),c.2⟩,by simp [bump];omega⟩,x+1,v,rfl,by omega⟩
+  rintro ⟨⟨a,b⟩,x,v,rfl,h⟩
+  simp at b
+  have av : Allowed v := fun r hr => a r (.tail _ hr)
+  by_cases eq : x = 3
+  · subst x; exact .inl ⟨v,⟨av,by omega⟩,rfl⟩
+  right
+  refine ⟨(x-1)::v,⟨⟨?_,by simp;omega⟩,x-1,v,rfl,by omega⟩,?_⟩
+  · simp [Allowed] at av ⊢
+    exact ⟨.inr (by omega),av⟩
+  simp [bump]; omega
+
+theorem small_large {d : Nat} (h : d < 3) : Size (Large d) 0 := by
+  apply zero
+  rintro u ⟨⟨_,le⟩,a,t,rfl,b⟩
+  simp at le
+  omega
+
+theorem empty_size : Size (Signature 0) 1 := by
+  apply (singleton ([] : Code)).congr
+  intro u
+  constructor
+  · rintro rfl; simp [Signature,Allowed]
+  rintro ⟨a,b⟩
+  cases u with
+  | nil => rfl
+  | cons x t =>
+    have := a x (.head _)
+    simp at b
+    omega
+
+theorem counts_exist (d : Nat) : ∃ b m, Size (Signature d) b ∧ Size (Large d) m := by
+  induction d using Nat.strongRecOn with
+  | ind d ih =>
+    cases d with
+    | zero => exact ⟨1,0,empty_size,small_large (by omega)⟩
+    | succ n =>
+      obtain ⟨b,m,s,l⟩ := ih n (by omega)
+      by_cases h : n < 2
+      · exact ⟨_,_,split_sig s (small_large (by omega)),small_large (by omega)⟩
+      obtain ⟨a,_,z,_⟩ := ih (n-2) (by omega)
+      have e : n = n-2+2 := by omega
+      have g : Size (Large (n+1)) (a+m) := by
+        have w : Size (Large (n-2+2)) m := by rwa [←e]
+        simpa only [show n-2+3=n+1 by omega] using split_large z w
+      exact ⟨_,_,split_sig s g,g⟩
+
+noncomputable def number (d : Nat) : Nat := by
+  classical
+  exact if h : ∃ b, Size (Signature d) b then Classical.choose h else 0
+
+theorem counts (d : Nat) : Size (Signature d) (number d) := by
+  obtain ⟨b,_,g,_⟩ := counts_exist d
+  have e : ∃ n, Size (Signature d) n := ⟨b,g⟩
+  unfold number
+  simp only [e,dite_true]
+  exact Classical.choose_spec e
+
+/-- Coefficient identity for (1 - 2z + z² - z³) N(z) = 1. -/
+theorem coefficients :
+    number 0 = 1 ∧ number 1 = 2 ∧ number 2 = 3 ∧
+    ∀ d, number (d+3) + number (d+1) = 2 * number (d+2) + number d := by
+  have one : Size (Signature 1) 2 := split_sig empty_size (small_large (by omega))
+  have two : Size (Signature 2) 3 := split_sig one (small_large (by omega))
+  refine ⟨(counts 0).unique empty_size,(counts 1).unique one,(counts 2).unique two,?_⟩
+  intro d
+  obtain ⟨_,m,_,g⟩ := counts_exist (d+2)
+  have := (counts (d+2)).unique (split_sig (counts (d+1)) g)
+  have := (counts (d+3)).unique (split_sig (counts (d+2)) (split_large (counts d) g))
+  omega
+
+theorem classes (d : Nat) :
+    Size (fun u => ∃ v, width v = d ∧ sig v = u) (number d) ∧
+    ∀ v w, width v = d → width w = d → (Walk Move v w ↔ sig v = sig w) :=
+  ⟨(counts d).congr (fun u => realized u d),fun _ _ hv hw => fixed_width (hv.trans hw.symm)⟩
+
+end Rook.Tiles
+
+-- Encoding
+namespace Rook.Tiles
+open Finite
+
+/-- Read a word with current upper bound q and final bound d.
+    At the root q is the minimum. For a nonempty complete block, the last
+    letter must be d-1. -/
+def Steps (q d : Nat) : Code → Prop
+  | [] => q = d
+  | a::u => a ≤ q ∧ a < d ∧ Steps (a+1) d u
+
+def Double (q d : Nat) (u : Code) :=
+  q ≤ d ∧ Steps q d u ∧ (∀ i ∈ u, q ≤ i) ∧ ∀ i, u.count i ≤ 2
+
+def hit (q i : Nat) := if i < q then 1 else 0
+
+def drops (q : Nat) : Code → List (Nat × Nat)
+  | [] => []
+  | a::u => if a < q then (a,q)::drops (a+1) u else drops (a+1) u
+
+def cover (i : Nat) (b : Nat × Nat) := decide (b.1 ≤ i ∧ i < b.2)
+
+variable {q d i a b : Nat} {u v : Code}
+
+theorem balance (h : Steps q d u) (i : Nat) :
+    u.count i + hit q i = hit d i + (drops q u).countP (cover i) := by
+  induction u generalizing q with
+  | nil => simp [Steps] at h; simp [drops,h]
+  | cons a u ih =>
+    obtain ⟨le,_,s⟩ := h
+    have e := ih s
+    simp only [hit] at e
+    simp only [List.count_cons,drops,hit]
+    by_cases small : a < q
+    · simp [small, List.countP_cons,cover]
+      repeat' first | split at e | split
+      all_goals omega
+    have eq : q = a := by omega
+    simp [eq]
+    repeat' first | split at e | split
+    all_goals omega
+
+theorem occurs (s : Steps q d u) (lo : q ≤ i) (hi : i < d) : i ∈ u := by
+  have e := balance s i
+  simp [hit, Nat.not_lt_of_ge lo,hi] at e
+  exact List.count_pos_iff.mp (by omega)
+
+theorem conservation (h : Double q d u) (lo : q ≤ i) (hi : i < d) :
+    u.count i = 1 + (drops q u).countP (cover i) ∧ (drops q u).countP (cover i) ≤ 1 := by
+  have e := balance h.2.1 i
+  simp [hit,Nat.not_lt_of_ge lo,hi] at e
+  have := h.2.2.2 i
+  omega
+
+def emit (q : Nat) : Code → Code
+  | [] => []
+  | 0::t => q::emit (q+1) t
+  | (r+1)::t => List.range' q (r+1) ++ List.range' q (r+1) ++ emit (q+(r+1)) t
+
+theorem ramp (h : q+a ≤ d) : Steps q d (List.range' q a ++ u) ↔ Steps (q+a) d u := by
+  induction a generalizing q with
+  | zero => simp
+  | succ a ih =>
+    rw [List.range'_succ, List.cons_append]
+    simp only [Steps,Nat.le_refl, true_and, show q < d by omega]
+    rw [ih (by omega),show q+1+a=q+(a+1) by omega]
+
+theorem mem_ramp : i ∈ List.range' q a ↔ q ≤ i ∧ i < q+a := by
+  rw [List.mem_range']
+  simp only [Nat.one_mul]
+  constructor
+  · rintro ⟨k,t,rfl⟩;omega
+  intro h
+  exact ⟨i-q,by omega,by omega⟩
+
+theorem count_ramp : (List.range' q a).count i = if q ≤ i ∧ i < q+a then 1 else 0 := by
+  induction a generalizing q with
+  | zero => simp
+  | succ a ih =>
+    simp only [List.range'_succ,List.count_cons,ih,beq_iff_eq]
+    repeat' split
+    all_goals omega
+
+theorem lo_emit (q : Nat) (v : Code) (i : Nat) (hi : i ∈ emit q v) : q ≤ i := by
+  induction v generalizing q with
+  | nil => simp [emit] at hi
+  | cons a v ih =>
+    cases a with
+    | zero =>
+      simp only [emit,List.mem_cons] at hi
+      rcases hi with rfl|h
+      · omega
+      have := ih _ h
+      omega
+    | succ a =>
+      simp only [emit,List.mem_append,mem_ramp] at hi
+      rcases hi with (h|h)|h
+      · omega
+      · omega
+      have := ih _ h
+      omega
+
+theorem forward_word (q : Nat) (t : Code) : Double q (q+width t) (emit q t) := by
+  refine ⟨by omega,?_,lo_emit q t,?_⟩
+  · induction t generalizing q with
+    | nil => simp [emit,Steps,width]
+    | cons a t ih =>
+      cases a with
+      | zero => simp [emit,Steps,width,←Nat.add_assoc,ih];omega
+      | succ a =>
+        simp only [emit,width,Nat.max_eq_left (show 1 ≤ a+1 by omega),List.append_assoc]
+        rw [ramp (by omega)]
+        have change : Steps q (q+(a+1+width t)) (List.range' q (a+1) ++ emit (q+(a+1)) t) :=
+          (ramp (by omega)).mpr (by rw [←Nat.add_assoc q (a+1)]; exact ih _)
+        rw [List.range'_succ,List.cons_append] at change ⊢
+        exact ⟨by omega,change.2⟩
+  · intro i
+    induction t generalizing q with
+    | nil => simp [emit]
+    | cons a t ih =>
+      cases a with
+      | zero =>
+        by_cases e : i = q
+        · have h : i ∉ emit (q+1) t := fun h => by have := lo_emit _ _ _ h;omega
+          subst q; simp [emit,List.count_eq_zero_of_not_mem h]
+        simpa [emit,List.count_cons,Ne.symm e] using ih (q+1)
+      | succ a =>
+        simp only [emit,List.count_append,count_ramp]
+        split
+        · rename_i h
+          have ne : i ∉ emit (q+(a+1)) t := fun e => by have := lo_emit _ _ _ e;omega
+          rw [List.count_eq_zero_of_not_mem ne];omega
+        simpa using ih (q+(a+1))
+
+theorem step_bound (s : Steps q d u) (h : i ∈ u) : i < d := by
+  induction u generalizing q with
+  | nil => contradiction
+  | cons a u ih =>
+    rcases List.mem_cons.mp h with rfl|h
+    · exact s.2.1
+    exact ih s.2.2 h
+
+/-- Without repeats a prefix starting at its minimum is the staircase. -/
+theorem staircase (s : Steps q d (u++v)) (lo : ∀ i ∈ u, q ≤ i)
+    (once : ∀ i, u.count i ≤ 1) : u = List.range' q u.length := by
+  induction u generalizing q with
+  | nil => simp
+  | cons a u ih =>
+    have e : a = q := Nat.le_antisymm s.1 (lo a (.head _))
+    subst a
+    have a := once q
+    simp at a
+    have g : ∀ i ∈ u, q+1 ≤ i := by
+      intro i hi
+      have := lo i (.tail _ hi)
+      have ne : i ≠ q := by
+        intro e
+        subst i
+        have := List.count_pos_iff.mpr hi
+        omega
+      omega
+    have o : ∀ i, u.count i ≤ 1 := by
+      intro i
+      have h := once i
+      rw [List.count_cons] at h
+      omega
+    rw [List.length_cons,List.range'_succ]
+    exact congrArg (List.cons q) (ih s.2.2 g o)
+
+theorem peel (s : Double q d u) (top : q+a ≤ d)
+    (once : ∀ i, q ≤ i → i < q+a → u.count i ≤ 1) :
+    ∃ v, u = List.range' q a ++ v ∧ Double (q+a) d v := by
+  induction a generalizing q u with
+  | zero => exact ⟨u,by simp,by simpa using s⟩
+  | succ a ih =>
+    cases u with
+    | nil => have := s.2.1; simp [Steps] at this;omega
+    | cons b u =>
+      have eq : b = q := Nat.le_antisymm s.2.1.1 (s.2.2.1 b (.head _))
+      subst b
+      have ne : q ∉ u := by
+        intro h
+        have := once q (by omega) (by omega)
+        simp at this
+        have := List.count_pos_iff.mpr h
+        omega
+      have r : Double (q+1) d u := by
+        refine ⟨by omega,s.2.1.2.2,?_,?_⟩
+        · intro i hi
+          have := s.2.2.1 i (.tail _ hi)
+          have : i ≠ q := fun e => ne (e ▸ hi)
+          omega
+        intro i
+        have h := s.2.2.2 i
+        rw [List.count_cons] at h
+        omega
+      obtain ⟨v,h,e⟩ := ih r (by omega) (by
+        intro i lo hi
+        have h := once i (by omega) (by omega)
+        rw [List.count_cons] at h
+        omega)
+      refine ⟨v,by simp [List.range'_succ,h],?_⟩
+      rwa [show q+(a+1)=q+1+a by omega]
+
+theorem decompose (s : Double q d u) : ∃ t, emit q t = u ∧ q + width t = d := by
+  generalize h : u.length = m
+  induction m using Nat.strongRecOn generalizing u q with
+  | ind m ih =>
+    cases u with
+    | nil =>
+      have := s.2.1
+      simp [Steps] at this
+      exact ⟨[],rfl,by simp [width,this]⟩
+    | cons b u =>
+      have eq : b = q := Nat.le_antisymm s.2.1.1 (s.2.2.1 b (.head _))
+      subst b
+      have qd := s.2.1.2.1
+      by_cases mem : q ∈ u
+      · obtain ⟨l,r,eq⟩ := List.mem_iff_append.mp mem
+        subst u
+        let p := q::l
+        let w := q::r
+        have st : Steps q d (p++w) := s.2.1
+        have lo : ∀ i ∈ p, q ≤ i := fun i hi =>
+          s.2.2.1 i (List.mem_append_left w hi)
+        have last : Steps q d w := by
+          suffices ∀ t : Code, ∀ j, Steps j d (t++w) → Steps q d w from this p q st
+          intro t
+          induction t with
+          | nil => exact fun j h => ⟨by omega,h.2⟩
+          | cons _ t it => exact fun _ h => it _ h.2.2
+        have all : ∀ i, p.count i + w.count i ≤ 2 := by
+          intro i
+          rw [← List.count_append]
+          exact s.2.2.2 i
+        have rp := staircase st lo (by
+          intro i
+          by_cases e : i ∈ p
+          · have upper := step_bound st (List.mem_append_left w e)
+            have j := List.count_pos_iff.mpr (occurs last (lo i e) upper)
+            have := all i
+            omega
+          simp [List.count_eq_zero_of_not_mem e])
+        have upper : q+p.length ≤ d := by
+          have a : q+l.length ∈ p := by
+            rw [rp]
+            rw [mem_ramp]
+            simp [p]
+          have := step_bound st (List.mem_append_left w a)
+          simp [p];omega
+        have sw : Double q d w :=
+          ⟨by omega,last,fun i hi => s.2.2.1 i (List.mem_append_right p hi),
+            fun i => by have := all i; omega⟩
+        obtain ⟨v,e,sv⟩ := peel sw upper (by
+          intro i a b
+          have mem : i ∈ p := by
+            rw [rp]
+            exact mem_ramp.mpr ⟨a,b⟩
+          have := List.count_pos_iff.mpr mem
+          have := all i
+          omega)
+        have shorter : v.length < m := by
+          have := congrArg List.length e
+          simp [p,w] at this h
+          omega
+        obtain ⟨t,et,wt⟩ := ih v.length shorter sv rfl
+        refine ⟨(l.length+1)::t,?_,?_⟩
+        · change emit q ((l.length+1)::t) = p++w
+          simp only [emit,List.append_assoc]
+          change emit (q+(l.length+1)) t = v at et
+          rw [et,e]
+          exact congrArg (fun z => z ++ (List.range' q p.length ++ v)) rp.symm
+        · simp [p] at wt
+          simp [width];omega
+      have m1 : (q::u).count q ≤ 1 := by simp [List.count_eq_zero_of_not_mem mem]
+      obtain ⟨v,e,sv⟩ := peel s (a:=1) (by omega) (by
+        intro i a b
+        rwa [show i=q by omega])
+      simp [List.range'_succ] at e
+      subst v
+      obtain ⟨t,et,wt⟩ := ih u.length (by simp at h;omega) sv rfl
+      exact ⟨0::t,by simp [emit,et],by simp [width];omega⟩
+
+theorem drops_range (q k : Nat) (u : Code) :
+    drops q (List.range' q k ++ u) = drops (q+k) u := by
+  induction k generalizing q with
+  | zero => simp
+  | succ k ih =>
+    rw [List.range'_succ,List.cons_append]
+    simp only [drops,Nat.lt_irrefl,ite_false]
+    rw [ih,show q+1+k=q+(k+1) by omega]
+
+theorem drops_tile (q r : Nat) (u : Code) :
+    drops q (emit q ((r+1)::u)) =
+      (q,q+(r+1)) :: drops (q+(r+1)) (emit (q+(r+1)) u) := by
+  rw [emit,List.append_assoc,drops_range]
+  conv => lhs; arg 2; lhs; rw [List.range'_succ]
+  simp only [List.cons_append,drops,show q<q+(r+1) by omega,ite_true]
+  rw [drops_range,show q+1+r=q+(r+1) by omega]
+
+theorem drops_zero (q : Nat) (u : Code) :
+    drops q (emit q (0::u)) = drops (q+1) (emit (q+1) u) := by simp [emit,drops]
+
+theorem above (q : Nat) (u : Code) (k : Nat × Nat)
+    (h : k ∈ drops q (emit q u)) : q ≤ k.1 := by
+  induction u generalizing q with
+  | nil => simp [emit,drops] at h
+  | cons a t ih =>
+    cases a with
+    | zero =>
+      rw [drops_zero] at h
+      have := ih _ h
+      omega
+    | succ a =>
+      rw [drops_tile] at h
+      rcases List.mem_cons.mp h with rfl|h
+      · exact Nat.le_refl _
+      have := ih _ h
+      omega
+
+theorem drops_unique (wu : width u = width v)
+    (e : drops q (emit q u) = drops q (emit q v)) : u = v := by
+  induction u generalizing v q with
+  | nil =>
+    cases v with
+    | nil => rfl
+    | cons b v => simp [width] at wu <;> omega
+  | cons a u ih =>
+    cases v with
+    | nil => simp [width] at wu <;> omega
+    | cons b v =>
+      cases a <;> cases b
+      · rw [drops_zero,drops_zero] at e
+        exact congrArg (List.cons 0) (ih (by simp [width] at wu <;> omega) e)
+      · rw [drops_zero,drops_tile] at e
+        have bad := above (q+1) u _ (e.symm ▸ List.mem_cons_self)
+        simp at bad; omega
+      · rw [drops_tile,drops_zero] at e
+        have bad := above (q+1) v _ (e ▸ List.mem_cons_self)
+        simp at bad; omega
+      · rw [drops_tile,drops_tile] at e
+        obtain ⟨eq,tail⟩ := List.cons.inj e
+        simp at eq
+        subst_vars
+        exact congrArg (List.cons _) (ih (by simp [width] at wu <;> omega) tail)
+
+def part (b : Nat × Nat) : Code :=
+  if b.2-b.1=2 then [1,1] else [b.2-b.1]
+
+def scan (q : Nat) (u : Code) := (drops q u).flatMap part
+
+theorem scan_emit (q : Nat) (u : Code) : scan q (emit q u) = sig u := by
+  unfold scan
+  induction u generalizing q with
+  | nil => rfl
+  | cons a u ih =>
+    cases a with
+    | zero => rw [drops_zero,sig_zero,ih]
+    | succ a =>
+      rw [drops_tile,List.flatMap_cons,ih]
+      match a with
+      | 0 | 1 | _+2 => simp [part,sig]
+
+end Rook.Tiles
+
+-- Moves
+namespace Rook.Tiles
+open Finite
+
+inductive Raw : Code → Code → Prop where
+  | change {x y : Nat} (h : x ≠ y) (t : Code) : Raw (x::t) (y::t)
+  | swap {x y : Nat} (h : x ≠ y) (m t : Code) :
+      Raw (x::(m++y::t)) (y::(m++x::t))
+  | keep (a : Nat) {u v} : Raw u v → Raw (a::u) (a::v)
+
+def Edit (d : Nat) (u v : Code) := Double 0 d u ∧ Double 0 d v ∧ Raw u v
+
+def Good (q d : Nat) (u : Code) :=
+  Steps q d u ∧ ∀ i, u.count i + hit q i ≤ 2
+
+variable {q d x y a b : Nat} {u v m t : Code}
+
+theorem good_zero (du : Double 0 d u) : Good 0 d u :=
+  ⟨du.2.1,fun i => by simpa [hit] using du.2.2.2 i⟩
+
+theorem tail (g : Good q d (x::u)) : Good (x+1) d u := by
+  refine ⟨g.1.2.2,?_⟩
+  intro i
+  have h := g.2 i
+  have l := g.1.1
+  simp only [List.count_cons,beq_iff_eq,hit] at h ⊢
+  repeat' first | split at h | split
+  all_goals omega
+
+theorem strict_after (g : Good q d (x::b::u)) (low : x < q) : b=x+1 := by
+  have z := g.1.2.2.1
+  apply Classical.byContradiction
+  intro ne
+  have mem : x ∈ b::u := by
+    by_cases e : b=x
+    · simp [e]
+    exact .tail _ (occurs g.1.2.2.2.2 (by omega) g.1.2.1)
+  have a := List.count_pos_iff.mpr mem
+  have k := g.2 x
+  simp only [List.count_cons_self,hit,low,ite_true] at k
+  omega
+
+theorem down (gx : Good q d (x::b::u)) (gy : Good q d (y::b::v)) (lt : y < x) :
+    q=x ∧ b=y+1 := by
+  have := gx.1.1
+  have by' := gy.1.2.2.1
+  refine ⟨?_, strict_after gy (by omega)⟩
+  apply Classical.byContradiction
+  intro ne
+  have := strict_after gx (by omega)
+  omega
+
+theorem later (gu : Good q d (m++u)) (gv : Good q d (m++v)) :
+    ∃ p, Good p d u ∧ Good p d v := by
+  induction m generalizing q with
+  | nil => exact ⟨q,gu,gv⟩
+  | cons a m ih => exact ih (tail gu) (tail gv)
+
+theorem impossible_swap (lt : y < x)
+    (gu : Good q d (x::b::(m++y::t))) (gv : Good q d (y::b::(m++x::t))) : False := by
+  obtain ⟨rfl,rfl⟩ := down gu gv lt
+  obtain ⟨p,gy,gx⟩ := later (tail (tail gu)) (tail (tail gv))
+  cases t with
+  | nil =>
+    have := gy.1.2.2
+    have := gx.1.2.2
+    simp only [Steps] at *
+    omega
+  | cons c s =>
+    obtain ⟨_,eq⟩ := down gx gy lt
+    have h := gu.2 (y+1)
+    simp only [List.count_cons,List.count_append,beq_iff_eq,hit,eq,ite_true] at h
+    repeat' split at h
+    all_goals omega
+
+abbrev Events := List (Nat × Nat)
+
+inductive Step : Events → Events → Prop where
+  | shift (y x : Nat) (lt : y < x) (l : Events) :
+      Step ((y+1,x+1)::l) ((y,x)::l)
+  | bisect (y : Nat) (l : Events) :
+      Step ((y,y+2)::l) ((y,y+1)::(y+1,y+2)::l)
+  | rev {u v : Events} : Step u v → Step v u
+  | keep (k : Nat × Nat) {u v : Events} : Step u v → Step (k::u) (k::v)
+
+theorem change_step (lt : y < x) (gu : Good q d (x::t)) (gv : Good q d (y::t)) :
+    Step (drops q (x::t)) (drops q (y::t)) := by
+  cases t with
+  | nil =>
+    have := gu.1.2.2
+    have := gv.1.2.2
+    simp only [Steps] at *
+    omega
+  | cons b s =>
+    obtain ⟨rfl,rfl⟩ := down gu gv lt
+    simp [drops,lt]
+    exact .shift _ _ lt _
+
+theorem swap_step (lt : y < x)
+    (gu : Good q d (x::(m++y::t))) (gv : Good q d (y::(m++x::t))) :
+    Step (drops q (x::(m++y::t))) (drops q (y::(m++x::t))) := by
+  cases m with
+  | cons b m => exact False.elim (impossible_swap lt gu gv)
+  | nil =>
+    have l := gv.1.2.2.1
+    have h := gu.1.1
+    have e : q = x := by
+      apply Classical.byContradiction
+      intro ne
+      have := strict_after gu (by omega)
+      omega
+    have f : x = y+1 := by omega
+    cases t with
+    | nil =>
+      have := gu.1.2.2.2.2
+      have := gv.1.2.2.2.2
+      simp only [Steps] at *
+      omega
+    | cons c s =>
+      have g := strict_after (tail gu) (by omega)
+      simp [drops,e,f,g,show y<y+1+1 by omega]
+      exact .bisect _ _
+
+theorem edit_step (r : Raw u v) (gu : Good q d u) (gv : Good q d v) :
+    Step (drops q u) (drops q v) := by
+  induction r generalizing q with
+  | change ne t =>
+    rcases Nat.lt_or_gt_of_ne ne with lt|lt
+    · exact .rev (change_step lt gv gu)
+    exact change_step lt gu gv
+  | swap ne m t =>
+    rcases Nat.lt_or_gt_of_ne ne with lt|lt
+    · exact .rev (swap_step lt gv gu)
+    exact swap_step lt gu gv
+  | keep a r ih =>
+    have e := ih (tail gu) (tail gv)
+    simp only [drops]
+    split
+    · exact .keep _ e
+    exact e
+
+theorem step_sig {l k : Events} (s : Step l k) : l.flatMap part = k.flatMap part := by
+  induction s with
+  | shift y x _ l => simp [part]
+  | bisect y l => simp [part]
+  | rev _ ih => exact ih.symm
+  | keep _ _ ih => simp [ih]
+
+theorem raw_rev (r : Raw u v) : Raw v u := by
+  induction r with
+  | change h t => exact .change h.symm t
+  | swap h m t => exact .swap h.symm m t
+  | keep a _ ih => exact .keep a ih
+
+theorem raw_prefix (s : Code) (r : Raw u v) : Raw (s++u) (s++v) := by
+  induction s with
+  | nil => exact r
+  | cons a s ih => exact .keep a ih
+
+theorem slide_raw (q r : Nat) (t : Code) :
+    Raw (emit q (0::(r+1)::t)) (emit q ((r+1)::0::t)) := by
+  have e : List.range' (q+1) (r+1) = List.range' (q+1) r ++ [q+(r+1)] := by
+    rw [List.range'_concat,Nat.one_mul,show q+1+r=q+(r+1) by omega]
+  rw [emit,emit,emit,emit]
+  conv => lhs; arg 2; lhs; lhs; rw [e]
+  conv => rhs; lhs; lhs; rw [List.range'_succ]
+  conv => rhs; lhs; rhs; rw [List.range'_succ]
+  have e' : List.range' (q+1) r ++ [q+(r+1)] = List.range' (q+1) (r+1) := e.symm
+  simp only [List.cons_append,List.append_assoc,List.nil_append,show q+1+(r+1)=q+(r+1)+1 by omega]
+  apply Raw.keep
+  apply raw_prefix
+  rw [← e',List.append_assoc,List.cons_append,List.nil_append]
+  exact .change (by omega) _
+
+theorem split_raw (q : Nat) (u : Code) :
+    Raw (emit q (2::u)) (emit q (1::1::u)) := by
+  change Raw (q::(q+1)::q::(q+1)::emit (q+2) u)
+    (q::q::(q+1)::(q+1)::emit (q+2) u)
+  exact .keep _ (.swap (by omega) [] _)
+
+theorem move_raw (e : Move u v) (q : Nat) :
+    emit q u = emit q v ∨ Raw (emit q u) (emit q v) := by
+  induction e generalizing q with
+  | slide r t =>
+    cases r with
+    | zero => exact .inl rfl
+    | succ r => exact .inr (slide_raw _ _ _)
+  | split => exact .inr (split_raw _ _)
+  | rev _ ih =>
+    rcases ih q with h|h
+    · exact .inl h.symm
+    exact .inr (raw_rev h)
+  | keep r e ih =>
+    cases r with
+    | zero =>
+      rw [emit,emit]
+      rcases ih (q+1) with h|h
+      · exact .inl (congrArg _ h)
+      exact .inr (.keep _ h)
+    | succ r =>
+      rw [emit,emit]
+      rcases ih (q+(r+1)) with h|h
+      · left; rw [h]
+      exact .inr (raw_prefix _ h)
+
+theorem build (w : width u = d) : Double 0 d (emit 0 u) := by
+  simpa [w] using forward_word 0 u
+
+theorem project (w : width u = d) (p : Walk Move u v) :
+    Walk (Edit d) (emit 0 u) (emit 0 v) := by
+  induction p with
+  | refl => exact .refl
+  | @next a b h e ih =>
+    have wa : width a = d := by rw [←w,mass,mass,(tiles_iff.mp h).1,(tiles_iff.mp h).2]
+    have wb : width b = d := by rw [←wa,mass,mass,(invariant e).1,(invariant e).2]
+    rcases move_raw e 0 with s|s
+    · rwa [←s]
+    exact ih.next ⟨build wa,build wb,s⟩
+
+theorem scan_iff (du : Double 0 d u) (dv : Double 0 d v) :
+    Walk (Edit d) u v ↔ scan 0 u = scan 0 v := by
+  constructor
+  · intro h
+    clear dv
+    induction h with
+    | refl => rfl
+    | next _ e ih =>
+      exact ih.trans (step_sig (edit_step e.2.2 (good_zero e.1) (good_zero e.2.1)))
+  obtain ⟨a,rfl,ha⟩ := decompose du
+  obtain ⟨b,rfl,hb⟩ := decompose dv
+  rw [scan_emit,scan_emit]
+  exact fun e => project (by omega) ((fixed_width (by omega)).mpr e)
+
+theorem possible (s : Code) (d : Nat) :
+    Signature d s ↔ ∃ u, Double 0 d u ∧ scan 0 u = s := by
+  rw [realized]
+  constructor
+  · rintro ⟨a,w,rfl⟩
+    exact ⟨_,build w,scan_emit 0 a⟩
+  rintro ⟨u,h,rfl⟩
+  obtain ⟨v,rfl,w⟩ := decompose h
+  exact ⟨v,by omega,(scan_emit 0 v).symm⟩
+
+theorem counted (d : Nat) :
+    Size (fun s => ∃ u, Double 0 d u ∧ scan 0 u = s) (number d) :=
+  (counts d).congr (fun s => possible s d)
+
+end Rook.Tiles
+
+-- Packing
+namespace Rook.Tiles
+
+def Valid (d : Nat) : Nat → Events → Prop
+  | q, [] => q ≤ d
+  | q, (a,b)::l => q ≤ a ∧ a < b ∧ Valid d b l
+
+def pack (d : Nat) : Nat → Events → Code
+  | q, [] => List.replicate (d-q) 0
+  | q, (a,b)::l => List.replicate (a-q) 0 ++ (b-a)::pack d b l
+
+variable {q d : Nat} {u v : Code} {l k : Events}
+
+theorem pack_next (h : Valid d (q+1) l) :
+    Valid d q l ∧ pack d q l = 0::pack d (q+1) l := by
+  cases l with
+  | nil =>
+    simp only [Valid,pack] at *
+    refine ⟨by omega,?_⟩
+    rw [show d-q=d-(q+1)+1 by omega,List.replicate_succ]
+  | cons p l =>
+    obtain ⟨a,b⟩ := p
+    simp only [Valid,pack] at *
+    refine ⟨⟨by omega,h.2⟩,?_⟩
+    rw [show a-q=a-(q+1)+1 by omega,List.replicate_succ,List.cons_append]
+
+theorem inverse (w : q+width u=d) :
+    Valid d q (drops q (emit q u)) ∧ pack d q (drops q (emit q u)) = u := by
+  induction u generalizing q with
+  | nil => simp [width] at w; simp [w,drops,emit,Valid,pack]
+  | cons a u ih =>
+    simp only [width] at w
+    cases a with
+    | zero =>
+      rw [drops_zero]
+      obtain ⟨h,r⟩ := ih (q:=q+1) (by omega)
+      obtain ⟨v,e⟩ := pack_next h
+      exact ⟨v,by rw [e,r]⟩
+    | succ a =>
+      rw [drops_tile]
+      obtain ⟨h,r⟩ := ih (q:=q+(a+1)) (by omega)
+      simp [Valid,pack,show q<q+(a+1) by omega,h,r]
+
+theorem prefixed (t : Code) (h : Move u v) : Move (t++u) (t++v) := by
+  induction t with
+  | nil => exact h
+  | cons a s ih => exact .keep a ih
+
+theorem lift_step (s : Step l k) (a : Valid d q l) (b : Valid d q k) :
+    Move (pack d q l) (pack d q k) := by
+  induction s generalizing q with
+  | shift y x lt l =>
+    simp only [pack]
+    have lo := b.1
+    have e := (pack_next a.2.2).2
+    rw [e,show y+1-q=y-q+1 by omega,List.replicate_succ',List.append_assoc,
+      show x+1-(y+1)=x-y by omega]
+    exact prefixed _ (.slide _ _)
+  | bisect y l =>
+    simp [pack]
+    exact prefixed _ (.split _)
+  | rev _ ih => exact .rev (ih b a)
+  | keep p _ ih =>
+    obtain ⟨x,y⟩ := p
+    rw [pack,pack]
+    exact prefixed _ (.keep _ (ih a.2.2 b.2.2))
+
+theorem edges (hu : width u=d) (hv : width v=d) :
+    Move u v ∧ u ≠ v ↔ Edit d (emit 0 u) (emit 0 v) := by
+  have a := inverse (u:=u) (q:=0) (d:=d) (by omega)
+  have b := inverse (u:=v) (q:=0) (d:=d) (by omega)
+  constructor
+  · rintro ⟨m,ne⟩
+    refine ⟨build hu,build hv,?_⟩
+    rcases move_raw m 0 with eq|r
+    · exact False.elim (ne (drops_unique (hu.trans hv.symm) (congrArg (drops 0) eq)))
+    exact r
+  intro e
+  have r := edit_step e.2.2 (good_zero e.1) (good_zero e.2.1)
+  have m := lift_step r a.1 b.1
+  rw [a.2,b.2] at m
+  refine ⟨m,?_⟩
+  intro h
+  have neq : ∀ {s t}, Raw s t → s ≠ t := by
+    intro s t z
+    induction z with
+    | change n _ | swap n _ _ => exact fun g => n (List.cons.inj g).1
+    | keep a _ ih => exact fun g => ih (List.cons.inj g).2
+  exact neq e.2.2 (congrArg _ h)
+
+end Rook.Tiles
