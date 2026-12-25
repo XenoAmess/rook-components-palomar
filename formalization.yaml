@@ -23,14 +23,10 @@ sources:
     note: The solution includes the original proof modules and further proofs for version 1.
 status:
   scope: >-
-    Partial formalization. Rook.components is the unrestricted paired
-    reachability criterion. Further results include the singleton boundary,
-    fixed positions, width-four fixed-content sorting, abstract tiling
-    normalization, tail exchanges, the Johnson product, component sizes by layout,
-    short runs including both exceptional label counts, individual
-    weights, the slice sum and ordinary weights, doubled runs including raw edits,
-    the component-count recurrence, the weighted order on doubled runs, the
-    eight-letter census, mixed small slices, run factorization and orders.
+    This comparison covers component factorization, the lower bounds for one
+    or two consecutive interior twos, the singleton-position criterion and
+    the direct algorithm for mixed short and doubled runs. Earlier comparisons
+    cover the paired quotient, the short and doubled classifications and weights.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -51,580 +47,17 @@ fidelity:
     with p and the suffix length q converted to counts for the label.
     Sums use complete lists without repetitions. The decomposition works from the
     lowest singleton upward, retaining empty runs as trivial factors.
-    Computational checks are separate from proofs.
+    The linear cost model counts array and list visits, pair tests and
+    emitted symbols. Computational checks are separate from proofs.
 review:
   status: agent-reviewed
   notes: Local compilation, dependency and axiom checks, and statement alignment by OpenAI Codex.
 alignment:
   namespace: Rook
   statements:
-    - source: "Lemma 11"
-      lean: Rook.box
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.mult_swap
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.capacity_of
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.repair
-      module: Solution
-      status: proved
-    - source: "Lemma 11"
-      lean: Rook.fibre
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.joint_iff
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.project
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.lift
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.components
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.address_iff
-      module: Solution
-      status: proved
-    - source: "Lemma 3"
-      lean: Rook.Barrier.cross
-      module: Solution
-      status: proved
-    - source: "Lemma 3"
-      lean: Rook.Barrier.pin
-      module: Solution
-      status: proved
-    - source: "Lemma 3"
-      lean: Rook.Barrier.step
-      module: Solution
-      status: proved
-    - source: "Lemma 3"
-      lean: Rook.Barrier.frozen
-      module: Solution
-      status: proved
-    - source: "Thm 4, fixed content"
-      lean: Rook.Short.trade
-      module: Solution
-      status: proved
-    - source: "Thm 4, fixed content"
-      lean: Rook.Short.stuck_crossed
-      module: Solution
-      status: proved
-    - source: "Thm 4, fixed content"
-      lean: Rook.Short.locked_of_crossed
-      module: Solution
-      status: proved
-    - source: "Thm 4, fixed content"
-      lean: Rook.Short.locked_swap
-      module: Solution
-      status: proved
-    - source: "Thm 4, fixed content"
-      lean: Rook.Short.crossed_of_locked
-      module: Solution
-      status: proved
-    - source: "Thm 4, fixed content"
-      lean: Rook.Short.sort
-      module: Solution
-      status: proved
-    - source: "\u00a77"
-      lean: Rook.Examples.trap_moves
-      module: Solution
-      status: proved
-    - source: "Lemma 1"
-      lean: Rook.frozen
-      module: Solution
-      status: proved
-    - source: "Lemma 1"
-      lean: Rook.no_return
-      module: Solution
-      status: proved
-    - source: "Thm 6"
-      lean: Rook.Tiles.invariant
-      module: Solution
-      status: proved
-    - source: "Thm 6"
-      lean: Rook.Tiles.norm
-      module: Solution
-      status: proved
-    - source: "Thm 6"
-      lean: Rook.Tiles.tiles_iff
-      module: Solution
-      status: proved
-    - source: "Thm 6"
-      lean: Rook.Tiles.mass
-      module: Solution
-      status: proved
     - source: "Thm 6"
       lean: Rook.Tiles.fixed_width
-      module: Solution
-      status: proved
-    - source: "Thm 2"
-      lean: Rook.Tail.trade_to
-      module: Solution
-      status: proved
-    - source: "Example 9"
-      lean: Rook.Examples.exact0
-      module: Solution
-      status: proved
-    - source: "Example 9"
-      lean: Rook.Examples.exact1
-      module: Solution
-      status: proved
-    - source: "Example 9"
-      lean: Rook.Examples.exact2
-      module: Solution
-      status: proved
-    - source: "Example 9"
-      lean: Rook.Examples.exact3
-      module: Solution
-      status: proved
-    - source: "Example 9"
-      lean: Rook.Examples.exact4
-      module: Solution
-      status: proved
-    - source: "Example 10"
-      lean: Rook.Examples.exact5
-      module: Solution
-      status: proved
-    - source: "Example 10"
-      lean: Rook.Examples.exact6
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Finite.subsets
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Finite.product_rows
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.criterion
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.select
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.fill
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.pack
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.unpack
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.edges
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.enough
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.free_slots
-      module: Solution
-      status: proved
-    - source: "Lemma 11, (13)"
-      lean: Rook.Pairs.count
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.least_exists
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.least_iff
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.Least.unique
-      module: Solution
-      status: proved
-    - source: "Thm 12"
-      lean: Rook.order_fibres
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1"
-      lean: Rook.Local.one_connected
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1"
-      lean: Rook.Local.two_connected
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1"
-      lean: Rook.Local.one_lengths
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1"
-      lean: Rook.Local.two_lengths
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.sorted
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.conservation
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.forward_word
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.decompose
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.drops_tile
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.drops_zero
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.drops_unique
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.inverse
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.edit_step
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.move_raw
-      module: Solution
-      status: proved
-    - source: "(9), Thm 6"
-      lean: Rook.Tiles.edges
-      module: Solution
-      status: proved
-    - source: "Thm 6"
-      lean: Rook.Tiles.scan_emit
-      module: Solution
-      status: proved
-    - source: "Thm 6"
-      lean: Rook.Tiles.scan_iff
-      module: Solution
-      status: proved
-    - source: "Thm 6"
-      lean: Rook.Tiles.possible
-      module: Solution
-      status: proved
-    - source: "Thm 8, (10)"
-      lean: Rook.Tiles.counted
-      module: Solution
-      status: proved
-    - source: "Thm 8, (10)"
-      lean: Rook.Tiles.coefficients
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.residual_emit
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.gap_eq
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.factor
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.terminal
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.gaps
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.merge_head
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.refinements
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.regroup
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.weighted
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.orders
-      module: Solution
-      status: proved
-    - source: "Thm 8, (11)"
-      lean: Rook.Tiles.component_order
-      module: Solution
-      status: proved
-    - source: "Example 9"
-      lean: Rook.Census.enumeration
-      module: Solution
-      status: proved
-    - source: "Example 9"
-      lean: Rook.Census.census
-      module: Solution
-      status: proved
-    - source: "\u00a73"
-      lean: Rook.Census.linked_iff
-      module: Solution
-      status: proved
-    - source: "\u00a73"
-      lean: Rook.Census.sound
-      module: Solution
-      status: proved
-    - source: "\u00a73"
-      lean: Rook.Census.mixed
-      module: Solution
-      status: proved
-    - source: "\u00a73"
-      lean: Rook.Census.adjacent
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.ordered_connected
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.shift
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.sortable
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.no_twos
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.parallel_walk
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.preserve
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.equal_walk
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.escape
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.one_iff
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.exceptional_iff
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.exceptional_count
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.reflection_iff
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.reflected_one
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.sorted_exists
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.gives_exists
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.label_iff
-      module: Solution
-      status: proved
-    - source: "\u00a73, Thm 4.1\u20132"
-      lean: Rook.Local.label_count
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.has_shape
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.dichotomy
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.represent
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.pattern_ok
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.persistent
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.joint_walk
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.joint_escape
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.joint_iff
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.pair_unique
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.extra_iff
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.extra_count
-      module: Solution
-      status: proved
-    - source: "Thm 4.3"
-      lean: Rook.Local.joint_size
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.window_count
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.joint_unit
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.joint_weight
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.vandermonde
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.row_gray
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.fillings
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.low_row
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.high_row
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Local.one_weight
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.reflected_weight
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.expansions
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.core_count
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.slice_iff
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.core_fibre
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.restore
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.outward
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.back
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.slice_formula
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.slice_total
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.ordinary_one
-      module: Solution
-      status: proved
-    - source: "Thm 4, (8)"
-      lean: Rook.Insert.ordinary_joint
-      module: Solution
-      status: proved
-    - source: "(2)\u2013(3)"
-      lean: Rook.Insert.high_count
-      module: Solution
-      status: proved
-    - source: "(4)\u2013(5)"
-      lean: Rook.Insert.tail_count
-      module: Solution
-      status: proved
-    - source: "(4)\u2013(5)"
-      lean: Rook.Insert.tail_order
-      module: Solution
-      status: proved
-    - source: "(2)\u2013(3)"
-      lean: Rook.Peak.connected
-      module: Solution
+      module: Foundation
       status: proved
     - source: "(2)\u2013(3)"
       lean: Rook.Runs.unpack
@@ -724,5 +157,145 @@ alignment:
       status: proved
     - source: "(4)\u2013(5)"
       lean: Rook.Runs.empty_factors
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.part_iff
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.local_step
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.local_path
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.cover
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.left_band
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.right_band
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.collapsed
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.compress_path
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.compress_sorted
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.expand
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.solo_count
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.duo_count
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.solo_lift
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.duo_lift
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.solo_bound
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.duo_bound
+      module: Solution
+      status: proved
+    - source: "Cor 5"
+      lean: Rook.Runs.full_split
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.cut_positions
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.pos_iff
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.simple_iff
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.positions_criterion
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.doubled_test
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.scan_bound
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.spots_size
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.pairs_size
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.dispatch
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.four
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.short_test
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.label_iff
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.direct
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.parse_eq
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.classify_iff
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.local_linear
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.run_linear
+      module: Solution
+      status: proved
+    - source: "Cor 7"
+      lean: Rook.Runs.linear
       module: Solution
       status: proved

@@ -4,19 +4,15 @@ Partial Lean formalization of [Jin Xu's preprint, v1](https://doi.org/10.5281/ze
 The problem concerns nonnegative root vectors of a prescribed multiset.
 Exchanges are allowed exactly when both words obey the rise bound.
 
-The main target Rook.components characterizes unrestricted reachability
-by a quotient on adjacent pairs of values. Other targets include the
-singleton cut, two forced positions, the width-four fixed-content sorting
-argument, doubled-run classification, Johnson fibre sizes and adjacencies,
-the least layout criterion, sorted slices, the classification of short
-runs including adjacent interior twos, doubled-run weights
-by coefficient extraction, and the component censuses for selected examples.
+This comparison covers run factorization, lower bounds in arbitrary width
+and the mixed direct test. The [previous comparison](https://github.com/XenoAmess/rook-components-palomar/actions/runs/51772441245)
+also covers the unrestricted reachability theorem, both short-run
+classifications, doubled-run enumeration and component orders.
 
 See [the statement index](targets.md) and Challenge.lean for exact scope.
-The short-run orders include summation over all possible residual
-contents. Run factorization includes the tuple bijection, component counts
+Run factorization includes the tuple bijection, component counts
 and component orders. Consecutive singletons give trivial factors.
-The source of Solution.lean consolidates the original proof modules and
+Foundation.lean and Solution.lean consolidate the original proof modules and
 subsequent proofs, replacing file imports with a module header and public section.
 The Challenge contains statement placeholders for the comparison only.
 
