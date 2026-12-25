@@ -243,3 +243,118 @@ def Transfer (M : Nat) (x y : Word n) := Slice M x ∧ Slice M y ∧
 theorem sort (small : M ≤ 3) (s : Slice M x) (free : ¬ CrossedTwice x) :
     ∃ y, Walk (Transfer M) x y ∧ ∀ a b, b.val = a.val+1 → y a ≤ y b := by sorry
 end Rook.Short
+
+-- Order
+namespace Rook
+namespace Finite
+variable {α β : Type}
+def Lists (P : α → Prop) (l : List α) : Prop :=
+  l.Nodup ∧ ∀ x, x ∈ l ↔ P x
+def Size (P : α → Prop) (s : Nat) : Prop :=
+  ∃ l, Lists P l ∧ l.length = s
+def allWords : (n : Nat) → Nat → List (Word n)
+  | 0, _ => [fun i => Fin.elim0 i]
+  | n+1,b => (List.range b).flatMap fun a =>
+      (allWords n b).map fun t => Fin.cases (motive := fun _ => Nat) a t
+end Finite
+variable {n : Nat} {x y s t : Word n}
+open Finite
+def Least (P : Word n → Prop) (s : Word n) :=
+  P s ∧ ∀ i : Fin n, ∀ t, P t → (∀ j : Fin n, j.val < i.val → s j = t j) → s i ≤ t i
+theorem least_exists (x : Word n) : ∃ s, Least (address x) s := by sorry
+theorem Least.unique {P : Word n → Prop} (hs : Least P s) (ht : Least P t) : s = t := by sorry
+theorem least_iff (lx : Legal x) (ly : Legal y) (hc : mult x = mult y)
+    (p : Least (address x) s) (q : Least (address y) t) :
+    Walk Edge x y ↔ s = t := by sorry
+def Fills (x s z : Word n) := Legal z ∧ mult z = mult x ∧ layout z = s
+theorem order_fibres (l : Legal x) :
+    ∃ (keys : List (Word n)) (w : Word n → Nat), Lists (address x) keys ∧
+    (∀ s, Size (Fills x s) (w s)) ∧ Size (Walk Edge x) (keys.map w).sum := by sorry
+end Rook
+
+-- Counting
+namespace Rook.Finite
+variable {α β : Type} {m n : Nat} {P : α → Prop} {Q : β → Prop}
+def choose : Nat → Nat → Nat
+  | 0,k => if k = 0 then 1 else 0
+  | _+1,0 => 1
+  | n+1,k+1 => choose n k + choose n (k+1)
+variable {A : Fin n → Prop}
+def SubsetOfSize (A : Fin n → Prop) (k : Nat) (S : Fin n → Prop) :=
+  (∀ i, S i → A i) ∧ tally S = k
+theorem subsets (A : Fin n → Prop) (k : Nat) :
+    Size (SubsetOfSize A k) (choose (tally A) k) := by sorry
+end Rook.Finite
+namespace Rook.Finite
+variable {α : Type}
+def Rows (A : Nat → α → Prop) (defaultValue : α) (keys : List Nat) (z : Nat → α) :=
+  (∀ k ∈ keys, A k (z k)) ∧ ∀ k, k ∉ keys → z k = defaultValue
+theorem product_rows (A : Nat → α → Prop) (d : α) (w : Nat → Nat)
+    (W : ∀ i, Size (A i) (w i)) (keys : List Nat) (nd : keys.Nodup) :
+    Size (Rows A d keys) (keys.map w).prod := by sorry
+end Rook.Finite
+
+-- Johnson
+namespace Rook.Pairs
+open Finite
+variable {n : Nat} {x s z y : Word n} {k : Nat} {i : Fin n}
+structure Valid (x s : Word n) : Prop where
+  totals : ∀ k, mult s k = mult x (2*k) + mult x (2*k+1)
+  caps : capacity (permits s) (mult x)
+def Free (s : Word n) (k : Nat) (i : Fin n) :=
+  s i = k ∧ permits s i (2*k) ∧ permits s i (2*k+1)
+noncomputable def need (x s : Word n) (k : Nat) :=
+  mult x (2*k) - tally (fun i => demands (permits s) i (2*k))
+def Row (x s : Word n) (k : Nat) := SubsetOfSize (Free s k) (need x s k)
+def Selection (x s : Word n) (r : Nat → Fin n → Prop) := ∀ k, Row x s k (r k)
+def pick (s z : Word n) (k : Nat) (i : Fin n) := Free s k i ∧ z i = 2*k
+open Classical in
+noncomputable def word (s : Word n) (r : Nat → Fin n → Prop) : Word n :=
+  fun i => if demands (permits s) i (2*s i) ∨ r (s i) i then 2*s i else 2*s i+1
+theorem enough (v : Valid x s) (k : Nat) : need x s k ≤ tally (Free s k) := by sorry
+theorem select (v : Valid x s) (h : Fills x s z) : Selection x s (pick s z) := by sorry
+theorem unpack (h : Fills x s z) : word s (pick s z) = z := by sorry
+variable {r : Nat → Fin n → Prop}
+theorem pack (a : Selection x s r) : pick s (word s r) = r := by sorry
+theorem fill (v : Valid x s) (a : Selection x s r) : Fills x s (word s r) := by sorry
+noncomputable def weight (x s : Word n) (k : Nat) :=
+  choose (tally (Free s k)) (need x s k)
+theorem free_slots (v : Valid x s) (k : Nat) :
+    tally (Free s k) = mult s k - tally (fun i => demands (permits s) i (2*k))
+      - tally (fun i => demands (permits s) i (2*k+1)) := by sorry
+theorem count (v : Valid x s) (keys : List Nat) (nd : keys.Nodup)
+    (cover : ∀ i, s i ∈ keys) :
+    Size (Fills x s) (keys.map (weight x s)).prod := by sorry
+theorem criterion : Valid x s ↔ ∃ z, Fills x s z := by sorry
+def Exchange (r t : Nat → Fin n → Prop) :=
+  ∃ k i j, r k i ∧ ¬ t k i ∧ ¬ r k j ∧ t k j ∧
+    ∀ a u, (a ≠ k ∨ (u ≠ i ∧ u ≠ j)) → (r a u ↔ t a u)
+theorem edges (f : Fills x s z) (g : Fills x s y) :
+    Edge z y ↔ Exchange (pick s z) (pick s y) := by sorry
+end Rook.Pairs
+
+-- Binary
+namespace Rook.Local
+open Short Finite
+variable {n M a b : Nat} {x y z : Word n}
+structure Vertex (M : Nat) (c : Nat → Nat) (x : Word n) : Prop where
+  nonempty : 0 < n
+  slice : Slice M x
+  fits : ∀ i, i ≤ M → mult x i ≤ c i
+def Edit (x y : Word n) :=
+  (∃ i j, y = swap x i j) ∨ (∃ i, ∀ t, t ≠ i → y t = x t)
+def Step (M : Nat) (c : Nat → Nat) (x y : Word n) :=
+  Vertex M c x ∧ Vertex M c y ∧ x ≠ y ∧ Edit x y
+variable {c : Nat → Nat}
+theorem sorted (v : Vertex M c x) (small : M ≤ 3) (free : ¬ CrossedTwice x) :
+    ∃ y, Vertex M c y ∧ Walk (Step M c) x y ∧ mult y = mult x ∧
+      ∀ i j, i.val ≤ j.val → y i ≤ y j := by sorry
+def binary (n k : Nat) : Word n := fun i => if i.val < k then 0 else 1
+theorem two_connected (v : Vertex 1 c x) (w : Vertex 1 c y) : Walk (Step 1 c) x y := by sorry
+theorem one_connected (v : Vertex 0 c x) (w : Vertex 0 c y) : Walk (Step 0 c) x y := by sorry
+def Lengths (M : Nat) (c : Nat → Nat) (n : Nat) := ∃ x : Word n, Vertex M c x
+theorem two_lengths (a : 2 ≤ c 0) (b : 2 ≤ c 1) :
+    Size (Lengths 1 c) (1 + (c 0 - 1) + (c 1 - 1)) := by sorry
+theorem one_lengths (a : 2 ≤ c 0) :
+    Size (Lengths 0 c) (1 + (c 0 - 1)) := by sorry
+end Rook.Local

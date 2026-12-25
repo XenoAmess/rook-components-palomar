@@ -20,13 +20,14 @@ sources:
     location: https://doi.org/10.5281/zenodo.25625320
     relationship: formalizes
     authors: [Jin Xu]
-    note: The solution consolidates the proof modules published with version 1.
+    note: The solution includes the original proof modules and further proofs for version 1.
 status:
   scope: >-
     Partial formalization. Rook.components is the unrestricted paired
     reachability criterion. Further results include the singleton boundary,
     fixed positions, width-four fixed-content sorting, abstract tiling
-    normalization, tail exchanges and finite examples.
+    normalization, tail exchanges, the Johnson product, component sizes by layout,
+    short runs on one or two values, and finite examples.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -62,7 +63,7 @@ alignment:
       lean: Rook.capacity_of
       module: Solution
       status: proved
-    - source: "Thm 12"
+    - source: "Lemma 11, (13)"
       lean: Rook.repair
       module: Solution
       status: proved
@@ -192,5 +193,85 @@ alignment:
       status: proved
     - source: "Example 10"
       lean: Rook.Examples.exact6
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Finite.subsets
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Finite.product_rows
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.criterion
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.select
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.fill
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.pack
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.unpack
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.edges
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.enough
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.free_slots
+      module: Solution
+      status: proved
+    - source: "Lemma 11, (13)"
+      lean: Rook.Pairs.count
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.least_exists
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.least_iff
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.Least.unique
+      module: Solution
+      status: proved
+    - source: "Thm 12"
+      lean: Rook.order_fibres
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1"
+      lean: Rook.Local.one_connected
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1"
+      lean: Rook.Local.two_connected
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1"
+      lean: Rook.Local.one_lengths
+      module: Solution
+      status: proved
+    - source: "\u00a73, Thm 4.1"
+      lean: Rook.Local.two_lengths
+      module: Solution
+      status: proved
+    - source: "Section 3"
+      lean: Rook.Local.sorted
       module: Solution
       status: proved

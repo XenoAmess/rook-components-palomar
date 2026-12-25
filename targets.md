@@ -9,7 +9,7 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | Lemma 11 | Rook.box |
 | Thm 12 | Rook.mult_swap |
 | Thm 12 | Rook.capacity_of |
-| Thm 12 | Rook.repair |
+| Lemma 11, (13) | Rook.repair |
 | Lemma 11 | Rook.fibre |
 | Thm 12 | Rook.joint_iff |
 | Thm 12 | Rook.project |
@@ -42,3 +42,23 @@ The declarations below include intermediate lemmas. The full scope is the type o
 | Example 9 | Rook.Examples.exact4 |
 | Example 10 | Rook.Examples.exact5 |
 | Example 10 | Rook.Examples.exact6 |
+| Lemma 11, (13) | Rook.Finite.subsets |
+| Lemma 11, (13) | Rook.Finite.product_rows |
+| Lemma 11, (13) | Rook.Pairs.criterion |
+| Lemma 11, (13) | Rook.Pairs.select |
+| Lemma 11, (13) | Rook.Pairs.fill |
+| Lemma 11, (13) | Rook.Pairs.pack |
+| Lemma 11, (13) | Rook.Pairs.unpack |
+| Lemma 11, (13) | Rook.Pairs.edges |
+| Lemma 11, (13) | Rook.Pairs.enough |
+| Lemma 11, (13) | Rook.Pairs.free_slots |
+| Lemma 11, (13) | Rook.Pairs.count |
+| Thm 12 | Rook.least_exists |
+| Thm 12 | Rook.least_iff |
+| Thm 12 | Rook.Least.unique |
+| Thm 12 | Rook.order_fibres |
+| §3, Thm 4.1 | Rook.Local.one_connected |
+| §3, Thm 4.1 | Rook.Local.two_connected |
+| §3, Thm 4.1 | Rook.Local.one_lengths |
+| §3, Thm 4.1 | Rook.Local.two_lengths |
+| Section 3 | Rook.Local.sorted |
